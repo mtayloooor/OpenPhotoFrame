@@ -566,13 +566,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dateFallbackToFile => 'Use the file date if there is no EXIF date';
 
   @override
-  String get dateFallbackToFileSubtitle => 'Otherwise photos without a recorded date show no date';
+  String get dateFallbackToFileSubtitle =>
+      'Otherwise photos without a recorded date show no date';
 
   @override
   String get showCaption => 'Show captions';
 
   @override
-  String get showCaptionSubtitle => 'From a .txt file with the same name next to the photo';
+  String get showCaptionSubtitle =>
+      'From a .txt file with the same name next to the photo';
 
   @override
   String dateDaysAgo(int count) {

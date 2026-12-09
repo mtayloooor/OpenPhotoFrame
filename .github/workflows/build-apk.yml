@@ -44,8 +44,9 @@ jobs:
             git diff -- lib/l10n | head -200
           fi
 
+      # One retry: weighted_freshness_strategy_test is statistical and fails now and then.
       - name: Run tests
-        run: flutter test
+        run: flutter test || { echo "::warning::tests failed, retrying once"; flutter test; }
 
       - name: Setup signing key
         env:

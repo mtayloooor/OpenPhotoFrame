@@ -568,16 +568,19 @@ class AppLocalizationsDe extends AppLocalizations {
   String get dateToday => 'Heute';
 
   @override
-  String get dateFallbackToFile => 'Dateidatum verwenden, wenn kein EXIF-Datum vorhanden';
+  String get dateFallbackToFile =>
+      'Dateidatum verwenden, wenn kein EXIF-Datum vorhanden';
 
   @override
-  String get dateFallbackToFileSubtitle => 'Sonst zeigen Fotos ohne Aufnahmedatum kein Datum';
+  String get dateFallbackToFileSubtitle =>
+      'Sonst zeigen Fotos ohne Aufnahmedatum kein Datum';
 
   @override
   String get showCaption => 'Bildunterschriften anzeigen';
 
   @override
-  String get showCaptionSubtitle => 'Aus einer .txt-Datei mit gleichem Namen neben dem Foto';
+  String get showCaptionSubtitle =>
+      'Aus einer .txt-Datei mit gleichem Namen neben dem Foto';
 
   @override
   String dateDaysAgo(int count) {
