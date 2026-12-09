@@ -1,0 +1,2 @@
+Fixes:
+• First release from this fork that updates itself (no app changes)

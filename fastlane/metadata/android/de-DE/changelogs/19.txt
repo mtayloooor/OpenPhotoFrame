@@ -1,0 +1,2 @@
+Fehlerbehebungen:
+• Erste Version dieses Forks, die sich selbst aktualisiert (keine App-Änderungen)
