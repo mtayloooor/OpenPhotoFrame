@@ -985,6 +985,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Landscape (right)'**
   String get screenOrientationLandscapeRight;
+
+  /// No description provided for @photoLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo layout'**
+  String get photoLayout;
+
+  /// No description provided for @photoLayoutFit.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole photo'**
+  String get photoLayoutFit;
+
+  /// No description provided for @photoLayoutFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill screen (crops edges)'**
+  String get photoLayoutFill;
+
+  /// No description provided for @photoLayoutSmart.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill when the shape matches'**
+  String get photoLayoutSmart;
+
+  /// No description provided for @dateFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Date format'**
+  String get dateFormat;
+
+  /// No description provided for @dateFormatFull.
+  ///
+  /// In en, this message translates to:
+  /// **'25 December 2024'**
+  String get dateFormatFull;
+
+  /// No description provided for @dateFormatWeekday.
+  ///
+  /// In en, this message translates to:
+  /// **'Wednesday, 25 December 2024'**
+  String get dateFormatWeekday;
+
+  /// No description provided for @dateFormatMonthYear.
+  ///
+  /// In en, this message translates to:
+  /// **'December 2024'**
+  String get dateFormatMonthYear;
+
+  /// No description provided for @dateFormatYear.
+  ///
+  /// In en, this message translates to:
+  /// **'2024'**
+  String get dateFormatYear;
+
+  /// No description provided for @dateFormatNumeric.
+  ///
+  /// In en, this message translates to:
+  /// **'25/12/2024'**
+  String get dateFormatNumeric;
+
+  /// No description provided for @dateFormatRelative.
+  ///
+  /// In en, this message translates to:
+  /// **'How long ago (5 years ago)'**
+  String get dateFormatRelative;
+
+  /// No description provided for @datePatternFull.
+  ///
+  /// In en, this message translates to:
+  /// **'d MMMM y'**
+  String get datePatternFull;
+
+  /// No description provided for @datePatternWeekday.
+  ///
+  /// In en, this message translates to:
+  /// **'EEEE, d MMMM y'**
+  String get datePatternWeekday;
+
+  /// No description provided for @datePatternNumeric.
+  ///
+  /// In en, this message translates to:
+  /// **'dd/MM/y'**
+  String get datePatternNumeric;
+
+  /// No description provided for @dateToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get dateToday;
+
+  /// No description provided for @dateFallbackToFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the file date if there is no EXIF date'**
+  String get dateFallbackToFile;
+
+  /// No description provided for @dateFallbackToFileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Otherwise photos without a recorded date show no date'**
+  String get dateFallbackToFileSubtitle;
+
+  /// No description provided for @showCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Show captions'**
+  String get showCaption;
+
+  /// No description provided for @showCaptionSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'From a .txt file with the same name next to the photo'**
+  String get showCaptionSubtitle;
+
+  /// No description provided for @dateDaysAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Yesterday} other{{count} days ago}}'**
+  String dateDaysAgo(int count);
+
+  /// No description provided for @dateMonthsAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 month ago} other{{count} months ago}}'**
+  String dateMonthsAgo(int count);
+
+  /// No description provided for @dateYearsAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 year ago} other{{count} years ago}}'**
+  String dateYearsAgo(int count);
 }
 
 class _AppLocalizationsDelegate

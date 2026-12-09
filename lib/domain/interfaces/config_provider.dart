@@ -19,6 +19,9 @@ abstract class ConfigProvider extends ChangeNotifier {
 
   bool get blurBorders; // Blur borders outside image
   set blurBorders(bool value);
+
+  String get photoFit; // 'fit' (whole photo), 'fill' (cover, crops), 'smart' (fill when shapes match)
+  set photoFit(String value);
   
   // Sync settings
   int get syncIntervalMinutes; // 0 = disabled, otherwise interval in minutes
@@ -101,6 +104,17 @@ abstract class ConfigProvider extends ChangeNotifier {
   
   bool get useScriptFontForMetadata; // Use handwritten script font (Rouge Script) for metadata
   set useScriptFontForMetadata(bool value);
+
+  // 'full' (25 December 2024), 'weekday' (Wednesday, 25 December 2024),
+  // 'monthYear' (December 2024), 'year' (2024), 'numeric' (25/12/2024), 'relative' (5 years ago)
+  String get photoDateFormat;
+  set photoDateFormat(String value);
+
+  bool get photoDateFallbackToFile; // Use the file's date when the photo has no EXIF date
+  set photoDateFallbackToFile(bool value);
+
+  bool get showCaption; // Show a caption from <photo name>.txt next to the photo
+  set showCaption(bool value);
   
   // Geocoding settings
   bool get geocodingEnabled; // Enable reverse geocoding for GPS coordinates

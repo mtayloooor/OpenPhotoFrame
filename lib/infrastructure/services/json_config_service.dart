@@ -268,6 +268,19 @@ class JsonConfigService extends ConfigProvider {
     _config['blur_borders'] = value;
   }
 
+  static const photoFits = ['fit', 'fill', 'smart'];
+
+  @override
+  String get photoFit {
+    final v = _config['photo_fit'];
+    return photoFits.contains(v) ? v as String : 'fit';
+  }
+
+  @override
+  set photoFit(String value) {
+    _config['photo_fit'] = value;
+  }
+
 
   // Sync settings
   @override
@@ -501,6 +514,35 @@ class JsonConfigService extends ConfigProvider {
   @override
   set useScriptFontForMetadata(bool value) {
     _config['use_script_font_for_metadata'] = value;
+  }
+
+  static const photoDateFormats = ['full', 'weekday', 'monthYear', 'year', 'numeric', 'relative'];
+
+  @override
+  String get photoDateFormat {
+    final v = _config['photo_date_format'];
+    return photoDateFormats.contains(v) ? v as String : 'full';
+  }
+
+  @override
+  set photoDateFormat(String value) {
+    _config['photo_date_format'] = value;
+  }
+
+  @override
+  bool get photoDateFallbackToFile => _config['photo_date_fallback_to_file'] ?? false;
+
+  @override
+  set photoDateFallbackToFile(bool value) {
+    _config['photo_date_fallback_to_file'] = value;
+  }
+
+  @override
+  bool get showCaption => _config['show_caption'] ?? false;
+
+  @override
+  set showCaption(bool value) {
+    _config['show_caption'] = value;
   }
   
   // Geocoding settings

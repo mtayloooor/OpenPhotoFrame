@@ -1,0 +1,7 @@
+Verbesserungen:
+• Fotodarstellung: ganzes Foto, Bildschirm füllen, oder füllen wenn das Format passt
+• Datumsformate (z. B. 25. Dezember 2024, Dezember 2024, vor 5 Jahren) und optional das Dateidatum
+• Bildunterschriften aus einer .txt-Datei mit gleichem Namen neben dem Foto
+
+Fehlerbehebungen:
+• Gerätefotos zeigten das Datum, an dem sie zur Galerie hinzugefügt wurden, statt des Aufnahmedatums; das Datum wird jetzt aus dem Foto selbst gelesen

@@ -42,7 +42,8 @@ class UpdateService extends ChangeNotifier with WidgetsBindingObserver {
   })  : _config = configProvider,
         _dio = dio ?? Dio();
 
-  static const _owner = 'micw';
+  // Fork: updates come from mtayloooor/OpenPhotoFrame's releases (signed with the fork's key).
+  static const _owner = 'mtayloooor';
   static const _repo = 'OpenPhotoFrame';
 
   /// Periodic fallback interval while the app keeps running.

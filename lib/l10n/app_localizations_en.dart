@@ -516,4 +516,94 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get screenOrientationLandscapeRight => 'Landscape (right)';
+
+  @override
+  String get photoLayout => 'Photo layout';
+
+  @override
+  String get photoLayoutFit => 'Whole photo';
+
+  @override
+  String get photoLayoutFill => 'Fill screen (crops edges)';
+
+  @override
+  String get photoLayoutSmart => 'Fill when the shape matches';
+
+  @override
+  String get dateFormat => 'Date format';
+
+  @override
+  String get dateFormatFull => '25 December 2024';
+
+  @override
+  String get dateFormatWeekday => 'Wednesday, 25 December 2024';
+
+  @override
+  String get dateFormatMonthYear => 'December 2024';
+
+  @override
+  String get dateFormatYear => '2024';
+
+  @override
+  String get dateFormatNumeric => '25/12/2024';
+
+  @override
+  String get dateFormatRelative => 'How long ago (5 years ago)';
+
+  @override
+  String get datePatternFull => 'd MMMM y';
+
+  @override
+  String get datePatternWeekday => 'EEEE, d MMMM y';
+
+  @override
+  String get datePatternNumeric => 'dd/MM/y';
+
+  @override
+  String get dateToday => 'Today';
+
+  @override
+  String get dateFallbackToFile => 'Use the file date if there is no EXIF date';
+
+  @override
+  String get dateFallbackToFileSubtitle => 'Otherwise photos without a recorded date show no date';
+
+  @override
+  String get showCaption => 'Show captions';
+
+  @override
+  String get showCaptionSubtitle => 'From a .txt file with the same name next to the photo';
+
+  @override
+  String dateDaysAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days ago',
+      one: 'Yesterday',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dateMonthsAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count months ago',
+      one: '1 month ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dateYearsAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count years ago',
+      one: '1 year ago',
+    );
+    return '$_temp0';
+  }
 }

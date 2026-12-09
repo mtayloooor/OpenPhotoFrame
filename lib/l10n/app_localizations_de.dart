@@ -521,4 +521,94 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get screenOrientationLandscapeRight => 'Querformat (rechts)';
+
+  @override
+  String get photoLayout => 'Fotodarstellung';
+
+  @override
+  String get photoLayoutFit => 'Ganzes Foto';
+
+  @override
+  String get photoLayoutFill => 'Bildschirm füllen (Ränder abgeschnitten)';
+
+  @override
+  String get photoLayoutSmart => 'Füllen, wenn das Format passt';
+
+  @override
+  String get dateFormat => 'Datumsformat';
+
+  @override
+  String get dateFormatFull => '25. Dezember 2024';
+
+  @override
+  String get dateFormatWeekday => 'Mittwoch, 25. Dezember 2024';
+
+  @override
+  String get dateFormatMonthYear => 'Dezember 2024';
+
+  @override
+  String get dateFormatYear => '2024';
+
+  @override
+  String get dateFormatNumeric => '25.12.2024';
+
+  @override
+  String get dateFormatRelative => 'Wie lange her (vor 5 Jahren)';
+
+  @override
+  String get datePatternFull => 'd. MMMM y';
+
+  @override
+  String get datePatternWeekday => 'EEEE, d. MMMM y';
+
+  @override
+  String get datePatternNumeric => 'dd.MM.y';
+
+  @override
+  String get dateToday => 'Heute';
+
+  @override
+  String get dateFallbackToFile => 'Dateidatum verwenden, wenn kein EXIF-Datum vorhanden';
+
+  @override
+  String get dateFallbackToFileSubtitle => 'Sonst zeigen Fotos ohne Aufnahmedatum kein Datum';
+
+  @override
+  String get showCaption => 'Bildunterschriften anzeigen';
+
+  @override
+  String get showCaptionSubtitle => 'Aus einer .txt-Datei mit gleichem Namen neben dem Foto';
+
+  @override
+  String dateDaysAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'vor $count Tagen',
+      one: 'Gestern',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dateMonthsAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'vor $count Monaten',
+      one: 'vor 1 Monat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dateYearsAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'vor $count Jahren',
+      one: 'vor 1 Jahr',
+    );
+    return '$_temp0';
+  }
 }

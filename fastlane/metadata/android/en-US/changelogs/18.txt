@@ -1,0 +1,7 @@
+Improvements:
+• Photo layout: whole photo, fill the screen, or fill when the shape matches
+• Date styles (e.g. 25 December 2024, December 2024, 5 years ago) and an optional file-date fallback
+• Captions from a .txt file with the same name next to the photo
+
+Fixes:
+• Device photos showed the date they were added to the gallery instead of the date they were taken; the date is now read from the photo itself

@@ -282,21 +282,18 @@ class HybridPhotoRepository implements PhotoRepository {
         if (existingIndex != -1) {
           newPhotos.add(_photos[existingIndex]);
         } else {
-          // Get GPS coordinates from AssetEntity if available (fast - no file I/O)
-          final latLng = await asset.latlngAsync();
-          final hasLocation = latLng != null && (latLng.latitude != 0 || latLng.longitude != 0);
-          
-          // For MediaStore: modifiedDateTime for shuffle, createDateTime as captureDate
+          // modifiedDateTime is only used by the shuffle algorithm.
+          //
+          // The capture date and GPS are NOT taken from MediaStore: its
+          // createDateTime is the date the file was added to the media index
+          // (seen on an Android 8 frame: every photo showed the day it was
+          // first indexed). Leaving the EXIF metadata unloaded makes the
+          // slideshow read DateTimeOriginal and GPS from the file itself when
+          // the photo is shown (ExifMetadataProvider).
           final entry = PhotoEntry(
             file: file,
             date: asset.modifiedDateTime,  // File date for shuffle algorithm
             sizeBytes: asset.width * asset.height,  // Approximate size from dimensions
-          );
-          // Set EXIF data from MediaStore (already available, no need for lazy loading)
-          entry.setExifMetadata(
-            captureDate: asset.createDateTime,
-            latitude: hasLocation ? latLng.latitude : null,
-            longitude: hasLocation ? latLng.longitude : null,
           );
           newPhotos.add(entry);
         }

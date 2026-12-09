@@ -2,10 +2,15 @@ import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../domain/models/photo_entry.dart';
+import '../../l10n/app_localizations.dart';
 
-/// Overlay widget that displays photo metadata (date, location).
+/// Overlay widget that displays photo metadata (caption, date, location).
 class PhotoInfoOverlay extends StatelessWidget {
   final PhotoEntry photo;
+  final bool showDateAndPlace; // The "photo info" setting: date and location
+  final String? caption; // From <photo name>.txt, if captions are on
+  final String dateFormat; // See ConfigProvider.photoDateFormat
+  final bool dateFallbackToFile; // Use the file date when there is no EXIF date
   final String position; // 'bottomRight', 'bottomLeft', 'topRight', 'topLeft'
   final String size; // 'small', 'medium', 'large'
   final String? locationName; // Resolved location name from geocoding
@@ -15,6 +20,10 @@ class PhotoInfoOverlay extends StatelessWidget {
     super.key,
     required this.photo,
     required this.position,
+    this.showDateAndPlace = true,
+    this.caption,
+    this.dateFormat = 'full',
+    this.dateFallbackToFile = false,
     this.size = 'small',
     this.locationName,
     this.useScriptFont = false,
@@ -61,33 +70,81 @@ class PhotoInfoOverlay extends StatelessWidget {
     }
   }
 
-  String _formatDate(DateTime date) {
+  /// Formats the date in the chosen style. The order of day/month/year comes
+  /// from the app's language (e.g. "25 December 2024" in English), month and
+  /// day names from the platform locale.
+  String _formatDate(BuildContext context, DateTime date) {
+    final l10n = AppLocalizations.of(context)!;
     // Get platform locale (e.g. "de_DE.UTF-8" on Linux)
     final platformLocale = Platform.localeName;
     // Extract language code (e.g. "de_DE" from "de_DE.UTF-8")
     final localeCode = platformLocale.split('.').first.replaceAll('-', '_');
-    final format = DateFormat.yMMMMd(localeCode);
-    return format.format(date);
+    String pattern(String p) {
+      try {
+        return DateFormat(p, localeCode).format(date);
+      } catch (_) {
+        return DateFormat(p).format(date);
+      }
+    }
+
+    switch (dateFormat) {
+      case 'weekday':
+        return pattern(l10n.datePatternWeekday);
+      case 'monthYear':
+        return pattern('MMMM y');
+      case 'year':
+        return pattern('y');
+      case 'numeric':
+        return pattern(l10n.datePatternNumeric);
+      case 'relative':
+        return _relative(l10n, date);
+      case 'full':
+      default:
+        return pattern(l10n.datePatternFull);
+    }
+  }
+
+  /// "Today", "Yesterday", "12 days ago", "3 months ago", "5 years ago".
+  static String _relative(AppLocalizations l10n, DateTime date) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(date.year, date.month, date.day);
+    final days = today.difference(day).inDays;
+    if (days <= 0) return l10n.dateToday;
+    var months = (today.year - day.year) * 12 + today.month - day.month;
+    if (today.day < day.day) months--;
+    if (months < 1) return l10n.dateDaysAgo(days);
+    if (months < 12) return l10n.dateMonthsAgo(months);
+    return l10n.dateYearsAgo(months ~/ 12);
   }
 
   @override
   Widget build(BuildContext context) {
     // Build info lines
     final List<String> infoLines = [];
-    
-    // Add capture date only if available from EXIF (no fallback to file date)
-    if (photo.captureDate != null) {
-      infoLines.add(_formatDate(photo.captureDate!));
+
+    // Caption first, above the date
+    final hasCaption = caption != null && caption!.isNotEmpty;
+
+    if (showDateAndPlace) {
+      // Capture date from EXIF; the file date only if that fallback is on
+      final date = photo.captureDate ??
+          (dateFallbackToFile && photo.exifLoaded ? photo.date : null);
+      if (date != null) {
+        infoLines.add(_formatDate(context, date));
+      }
+
+      // Add location if available
+      if (locationName != null && locationName!.isNotEmpty) {
+        infoLines.add(locationName!);
+      }
     }
     
-    // Add location if available
-    if (locationName != null && locationName!.isNotEmpty) {
-      infoLines.add(locationName!);
-    }
-    
-    if (infoLines.isEmpty) {
+    if (infoLines.isEmpty && !hasCaption) {
       return const SizedBox.shrink();
     }
+
+    final maxWidth = MediaQuery.of(context).size.width * 0.6;
 
     return Align(
       alignment: _alignment,
@@ -96,7 +153,10 @@ class PhotoInfoOverlay extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: _crossAxisAlignment,
-          children: infoLines.map((line) => _buildTextLine(line)).toList(),
+          children: [
+            if (hasCaption) _buildCaption(caption!, maxWidth),
+            ...infoLines.map((line) => _buildTextLine(line)),
+          ],
         ),
       ),
     );
@@ -114,10 +174,32 @@ class PhotoInfoOverlay extends StatelessWidget {
     }
   }
 
+  TextAlign get _textAlign =>
+      _crossAxisAlignment == CrossAxisAlignment.start ? TextAlign.left : TextAlign.right;
+
+  /// A caption wraps to at most 4 lines within 60% of the screen width.
+  Widget _buildCaption(String text, double maxWidth) {
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth),
+      child: Text(
+        text,
+        maxLines: 4,
+        overflow: TextOverflow.ellipsis,
+        textAlign: _textAlign,
+        style: _textStyle,
+      ),
+    );
+  }
+
   Widget _buildTextLine(String text) {
     return Text(
       text,
-      style: TextStyle(
+      style: _textStyle,
+    );
+  }
+
+  TextStyle get _textStyle {
+    return TextStyle(
         fontFamily: useScriptFont ? 'RougeScript' : null,
         fontSize: _fontSize,
         fontWeight: FontWeight.w400,
@@ -135,7 +217,6 @@ class PhotoInfoOverlay extends StatelessWidget {
             color: Colors.black26,
           ),
         ],
-      ),
     );
   }
 }

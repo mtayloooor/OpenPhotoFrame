@@ -189,6 +189,23 @@ class FakeConfigProvider extends ChangeNotifier implements ConfigProvider {
   set useScriptFontForMetadata(bool value) {}
 
   @override
+  String get photoFit => 'fit';
+  @override
+  set photoFit(String value) {}
+  @override
+  String get photoDateFormat => 'full';
+  @override
+  set photoDateFormat(String value) {}
+  @override
+  bool get photoDateFallbackToFile => false;
+  @override
+  set photoDateFallbackToFile(bool value) {}
+  @override
+  bool get showCaption => false;
+  @override
+  set showCaption(bool value) {}
+
+  @override
   bool get geocodingEnabled => false;
 
   @override

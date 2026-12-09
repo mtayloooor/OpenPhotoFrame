@@ -13,6 +13,7 @@ import '../../infrastructure/services/photo_service.dart';
 import '../../infrastructure/services/native_display_controller.dart';
 import '../../infrastructure/services/native_screen_control_service.dart';
 import '../../infrastructure/services/geocoding_service.dart';
+import '../../infrastructure/services/caption_loader.dart';
 import '../../infrastructure/services/keep_alive_service.dart';
 import '../../domain/models/photo_entry.dart';
 import '../widgets/photo_slide.dart';
@@ -81,6 +82,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
   
   // Current photo location name (from geocoding)
   String? _currentLocationName;
+  String? _currentCaption; // From <photo name>.txt, read each time a photo is shown
 
   @override
   void initState() {
@@ -534,9 +536,21 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
   Future<void> _logPhotoMetadata(PhotoEntry photo) async {
     final config = context.read<ConfigProvider>();
     
-    // Reset location name for new photo
+    // Reset location name and caption for new photo
     if (mounted) {
-      setState(() => _currentLocationName = null);
+      setState(() {
+        _currentLocationName = null;
+        _currentCaption = null;
+      });
+    }
+
+    // Caption from a .txt file next to the photo (cheap; re-read every time
+    // so an edited caption shows the next time round)
+    if (config.showCaption) {
+      final caption = await CaptionLoader.load(photo.file);
+      if (mounted && _currentPhoto == photo && caption != null) {
+        setState(() => _currentCaption = caption);
+      }
     }
     
     // Load EXIF data lazily if not already loaded
@@ -696,6 +710,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
               photo: slide.photo,
               screenSize: _screenSize!,
               blurBorders: config.blurBorders,
+              fit: config.photoFit,
             );
             
             // Use slide animation for manual navigation, fade for auto-advance
@@ -733,10 +748,14 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
             ),
 
           // 3. Photo Info Overlay
-          if (config.showPhotoInfo && _currentPhoto != null)
+          if ((config.showPhotoInfo || config.showCaption) && _currentPhoto != null)
             PhotoInfoOverlay(
               key: ValueKey('photo_info_${_currentPhoto!.file.path}_${config.photoInfoPosition}_${config.photoInfoSize}_${config.useScriptFontForMetadata}'),
               photo: _currentPhoto!,
+              showDateAndPlace: config.showPhotoInfo,
+              caption: config.showCaption ? _currentCaption : null,
+              dateFormat: config.photoDateFormat,
+              dateFallbackToFile: config.photoDateFallbackToFile,
               position: config.photoInfoPosition,
               size: config.photoInfoSize,
               locationName: config.geocodingEnabled ? _currentLocationName : null,

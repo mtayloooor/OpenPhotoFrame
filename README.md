@@ -1,5 +1,11 @@
 # OpenPhotoFrame
 
+> **This is a fork** of [micw/OpenPhotoFrame](https://github.com/micw/OpenPhotoFrame) for one family photo frame.
+> It adds a photo layout setting (fit / fill / fill when the shape matches), date styles, captions from a `.txt`
+> file next to each photo, and reads the date from the photo's EXIF for device photos. Its releases are signed with
+> this fork's own key and its self-updater checks **this** repo's releases, so it can't update from (or be updated
+> by) the original app. Upstream is merged in by hand.
+
 <p align="center">
   <img src="assets/icon.png" alt="OpenPhotoFrame Icon" width="128" height="128">
 </p>

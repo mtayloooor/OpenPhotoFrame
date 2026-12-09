@@ -3,12 +3,29 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../domain/models/photo_entry.dart';
 
-class PhotoSlide extends StatelessWidget {
+/// One slide. [fit] is the photo layout setting:
+/// - 'fit': the whole photo, letterboxed (blurred or black borders)
+/// - 'fill': cover the whole screen, cropping the edges
+/// - 'smart': fill when the photo's shape is close to the screen's
+///   (same orientation, aspect ratios within [smartTolerance]), else fit
+class PhotoSlide extends StatefulWidget {
   final PhotoEntry photo;
   final Size screenSize;
   final bool blurBorders;
+  final String fit;
 
-  const PhotoSlide({super.key, required this.photo, required this.screenSize, required this.blurBorders});
+  /// How far apart the photo's and screen's aspect ratios may be for 'smart'
+  /// to fill: 1.3 fills a 4:3 photo on a 16:10 screen, but never a portrait
+  /// photo on a landscape screen.
+  static const smartTolerance = 1.3;
+
+  const PhotoSlide({
+    super.key,
+    required this.photo,
+    required this.screenSize,
+    required this.blurBorders,
+    this.fit = 'fit',
+  });
 
   /// Creates a ResizeImage provider optimized for the screen size.
   /// This significantly speeds up decoding on slower devices.
@@ -25,16 +42,89 @@ class PhotoSlide extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  State<PhotoSlide> createState() => _PhotoSlideState();
+}
+
+class _PhotoSlideState extends State<PhotoSlide> {
+  late ImageProvider _imageProvider;
+  ImageStream? _stream;
+  ImageStreamListener? _listener;
+  double? _imageAspect; // width / height, once decoded
+
+  @override
+  void initState() {
+    super.initState();
+    _setUp();
+  }
+
+  @override
+  void didUpdateWidget(PhotoSlide oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.photo.file.path != widget.photo.file.path ||
+        oldWidget.screenSize != widget.screenSize) {
+      _stopListening();
+      _imageAspect = null;
+      _setUp();
+    }
+  }
+
+  void _setUp() {
     // Use ResizeImage for faster decoding - loads image at screen resolution
-    final imageProvider = createOptimizedProvider(photo.file, screenSize);
+    _imageProvider = PhotoSlide.createOptimizedProvider(widget.photo.file, widget.screenSize);
+    // The aspect ratio is only needed for 'smart'; the decoded image is
+    // shared with the Image widgets through the image cache.
+    _stream = _imageProvider.resolve(ImageConfiguration.empty);
+    _listener = ImageStreamListener((info, _) {
+      final aspect = info.image.width / info.image.height;
+      if (mounted && aspect != _imageAspect) setState(() => _imageAspect = aspect);
+    }, onError: (_, __) {});
+    _stream!.addListener(_listener!);
+  }
+
+  void _stopListening() {
+    if (_stream != null && _listener != null) _stream!.removeListener(_listener!);
+    _stream = null;
+    _listener = null;
+  }
+
+  @override
+  void dispose() {
+    _stopListening();
+    super.dispose();
+  }
+
+  BoxFit get _boxFit {
+    switch (widget.fit) {
+      case 'fill':
+        return BoxFit.cover;
+      case 'smart':
+        final photo = _imageAspect;
+        final size = widget.screenSize;
+        if (photo == null || size.height == 0) return BoxFit.contain;
+        final screen = size.width / size.height;
+        final sameOrientation = (photo >= 1) == (screen >= 1);
+        final ratio = photo > screen ? photo / screen : screen / photo;
+        return sameOrientation && ratio <= PhotoSlide.smartTolerance
+            ? BoxFit.cover
+            : BoxFit.contain;
+      case 'fit':
+      default:
+        return BoxFit.contain;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final boxFit = _boxFit;
+    // Borders only show when the photo doesn't cover the screen
+    final showBorders = boxFit == BoxFit.contain;
 
     return Stack(
       fit: StackFit.expand,
       children: [
-        if (blurBorders) ...[
+        if (showBorders && widget.blurBorders) ...[
           Image(
-            image: imageProvider,
+            image: _imageProvider,
             fit: BoxFit.cover,
             gaplessPlayback: true,
           ),
@@ -56,8 +146,8 @@ class PhotoSlide extends StatelessWidget {
         // default alignment.
         Positioned.fill(
           child: Image(
-            image: imageProvider,
-            fit: BoxFit.contain,
+            image: _imageProvider,
+            fit: boxFit,
             filterQuality: FilterQuality.medium,
             gaplessPlayback: true,
           ),

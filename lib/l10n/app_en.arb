@@ -246,5 +246,49 @@
   "screenOrientationPortraitUp": "Portrait",
   "screenOrientationPortraitDown": "Portrait (upside down)",
   "screenOrientationLandscapeLeft": "Landscape (left)",
-  "screenOrientationLandscapeRight": "Landscape (right)"
+  "screenOrientationLandscapeRight": "Landscape (right)",
+  
+  "photoLayout": "Photo layout",
+  "photoLayoutFit": "Whole photo",
+  "photoLayoutFill": "Fill screen (crops edges)",
+  "photoLayoutSmart": "Fill when the shape matches",
+  "dateFormat": "Date format",
+  "dateFormatFull": "25 December 2024",
+  "dateFormatWeekday": "Wednesday, 25 December 2024",
+  "dateFormatMonthYear": "December 2024",
+  "dateFormatYear": "2024",
+  "dateFormatNumeric": "25/12/2024",
+  "dateFormatRelative": "How long ago (5 years ago)",
+  "datePatternFull": "d MMMM y",
+  "datePatternWeekday": "EEEE, d MMMM y",
+  "datePatternNumeric": "dd/MM/y",
+  "dateToday": "Today",
+  "dateFallbackToFile": "Use the file date if there is no EXIF date",
+  "dateFallbackToFileSubtitle": "Otherwise photos without a recorded date show no date",
+  "showCaption": "Show captions",
+  "showCaptionSubtitle": "From a .txt file with the same name next to the photo",
+  "dateDaysAgo": "{count, plural, =1{Yesterday} other{{count} days ago}}",
+  "@dateDaysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dateMonthsAgo": "{count, plural, =1{1 month ago} other{{count} months ago}}",
+  "@dateMonthsAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dateYearsAgo": "{count, plural, =1{1 year ago} other{{count} years ago}}",
+  "@dateYearsAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

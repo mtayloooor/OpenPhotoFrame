@@ -44,6 +44,9 @@ android {
         targetSdk = 37
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Fork: `--android-project-arg appIdSuffix=.sidebyside` builds a copy
+        // that installs next to the real app, for testing on a frame.
+        project.findProperty("appIdSuffix")?.let { applicationIdSuffix = it.toString() }
     }
 
     signingConfigs {

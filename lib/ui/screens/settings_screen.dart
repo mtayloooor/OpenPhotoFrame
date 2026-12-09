@@ -46,6 +46,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
   late int _slideDurationMinutes;
   late double _transitionDurationSeconds;
   late bool _blurBorders;
+  late String _photoFit;
   late String _syncType;
   late TextEditingController _nextcloudUrlController;
   late WebDavAuthMode _webdavAuthMode;
@@ -71,6 +72,9 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
   late String _photoInfoSize;
   late bool _geocodingEnabled;
   late bool _useScriptFontForMetadata;
+  late String _photoDateFormat;
+  late bool _photoDateFallbackToFile;
+  late bool _showCaption;
   
   // Display schedule settings
   late bool _scheduleEnabled;
@@ -129,6 +133,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     _slideDurationMinutes = (config.slideDurationSeconds / 60).round().clamp(1, 15);
     _transitionDurationSeconds = (config.transitionDurationMs / 1000.0).clamp(0.5, 5.0);
     _blurBorders = config.blurBorders;
+    _photoFit = config.photoFit;
     // Default sync type: app_folder on Android, local_folder on Desktop
     final defaultSyncType = Platform.isAndroid ? 'app_folder' : 'local_folder';
     _syncType = config.activeSourceType.isEmpty ? defaultSyncType : config.activeSourceType;
@@ -157,6 +162,9 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     _photoInfoSize = config.photoInfoSize;
     _geocodingEnabled = config.geocodingEnabled;
     _useScriptFontForMetadata = config.useScriptFontForMetadata;
+    _photoDateFormat = config.photoDateFormat;
+    _photoDateFallbackToFile = config.photoDateFallbackToFile;
+    _showCaption = config.showCaption;
     
     // Display schedule settings
     _scheduleEnabled = config.scheduleEnabled;
@@ -317,6 +325,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     config.slideDurationSeconds = _slideDurationMinutes * 60;
     config.transitionDurationMs = (_transitionDurationSeconds * 1000).round();
     config.blurBorders = _blurBorders;
+    config.photoFit = _photoFit;
     // app_folder and local_folder both use empty activeSourceType (no sync)
     final isLocalMode = _syncType == 'local_folder' || _syncType == 'app_folder';
     config.activeSourceType = isLocalMode ? '' : _syncType;
@@ -343,6 +352,9 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     config.photoInfoSize = _photoInfoSize;
     config.geocodingEnabled = _geocodingEnabled;
     config.useScriptFontForMetadata = _useScriptFontForMetadata;
+    config.photoDateFormat = _photoDateFormat;
+    config.photoDateFallbackToFile = _photoDateFallbackToFile;
+    config.showCaption = _showCaption;
     
     // Display schedule settings
     config.scheduleEnabled = _scheduleEnabled;
@@ -434,6 +446,10 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
 
           const SizedBox(height: 16),
 
+          _buildPhotoLayoutSelector(),
+
+          const SizedBox(height: 8),
+
           SwitchListTile(
             title: Text(AppLocalizations.of(context)!.blurBorders),
             subtitle: Text(AppLocalizations.of(context)!.blurBordersSubtitle),
@@ -494,6 +510,30 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           
           if (_showPhotoInfo) ...[
             const SizedBox(height: 8),
+            _buildDateFormatSelector(),
+            SwitchListTile(
+              title: Text(AppLocalizations.of(context)!.dateFallbackToFile),
+              subtitle: Text(AppLocalizations.of(context)!.dateFallbackToFileSubtitle),
+              secondary: const Icon(Icons.insert_drive_file_outlined),
+              value: _photoDateFallbackToFile,
+              onChanged: (value) {
+                setState(() => _photoDateFallbackToFile = value);
+              },
+            ),
+          ],
+
+          SwitchListTile(
+            title: Text(AppLocalizations.of(context)!.showCaption),
+            subtitle: Text(AppLocalizations.of(context)!.showCaptionSubtitle),
+            secondary: const Icon(Icons.short_text),
+            value: _showCaption,
+            onChanged: (value) {
+              setState(() => _showCaption = value);
+            },
+          ),
+
+          if (_showPhotoInfo || _showCaption) ...[
+            const SizedBox(height: 8),
             _buildPhotoInfoPositionSelector(),
             const SizedBox(height: 8),
             _buildPhotoInfoSizeSelector(),
@@ -507,6 +547,9 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                 setState(() => _useScriptFontForMetadata = value);
               },
             ),
+          ],
+
+          if (_showPhotoInfo) ...[
             const SizedBox(height: 16),
             SwitchListTile(
               title: Text(AppLocalizations.of(context)!.resolveLocationNames),
@@ -2308,6 +2351,57 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     return '$hour:$minute';
   }
   
+  Widget _buildPhotoLayoutSelector() {
+    final l10n = AppLocalizations.of(context)!;
+    final labels = {
+      'fit': l10n.photoLayoutFit,
+      'fill': l10n.photoLayoutFill,
+      'smart': l10n.photoLayoutSmart,
+    };
+    return ListTile(
+      leading: const Icon(Icons.aspect_ratio),
+      title: Text(l10n.photoLayout),
+      subtitle: Text(labels[_photoFit] ?? l10n.photoLayoutFit),
+      trailing: DropdownButton<String>(
+        value: labels.containsKey(_photoFit) ? _photoFit : 'fit',
+        underline: const SizedBox(),
+        items: labels.entries
+            .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
+            .toList(),
+        onChanged: (value) {
+          if (value != null) setState(() => _photoFit = value);
+        },
+      ),
+    );
+  }
+
+  Widget _buildDateFormatSelector() {
+    final l10n = AppLocalizations.of(context)!;
+    final labels = {
+      'full': l10n.dateFormatFull,
+      'weekday': l10n.dateFormatWeekday,
+      'monthYear': l10n.dateFormatMonthYear,
+      'year': l10n.dateFormatYear,
+      'numeric': l10n.dateFormatNumeric,
+      'relative': l10n.dateFormatRelative,
+    };
+    return ListTile(
+      leading: const Icon(Icons.calendar_today),
+      title: Text(l10n.dateFormat),
+      subtitle: Text(labels[_photoDateFormat] ?? l10n.dateFormatFull),
+      trailing: DropdownButton<String>(
+        value: labels.containsKey(_photoDateFormat) ? _photoDateFormat : 'full',
+        underline: const SizedBox(),
+        items: labels.entries
+            .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
+            .toList(),
+        onChanged: (value) {
+          if (value != null) setState(() => _photoDateFormat = value);
+        },
+      ),
+    );
+  }
+
   Widget _buildPhotoInfoSizeSelector() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
