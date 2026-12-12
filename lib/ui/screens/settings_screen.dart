@@ -2494,10 +2494,11 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     if (mounted) {
       setState(() {
         _deviceAdminEnabled = enabled;
-        // If Device Admin is not enabled but setting is on, turn it off
-        if (!enabled && _useNativeScreenOff) {
-          _useNativeScreenOff = false;
-        }
+        // Keep _useNativeScreenOff as it is even when Device Admin is missing:
+        // the display controller checks for Device Admin each time it turns the
+        // screen off and dims instead without it. Clearing the setting here
+        // turned "fully off" off for good whenever Settings was opened while
+        // Device Admin was briefly missing (e.g. after a reboot).
       });
     }
   }

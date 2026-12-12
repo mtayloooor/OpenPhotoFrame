@@ -1,0 +1,2 @@
+Fehlerbehebungen:
+• Wenn die Einstellungen geöffnet wurden, während der Geräteadministrator fehlte, wurde das native Ausschalten dauerhaft deaktiviert; die Einstellung bleibt jetzt erhalten, und der Bildschirm wird stattdessen gedimmt, bis der Geräteadministrator wieder aktiv ist

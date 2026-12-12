@@ -1,0 +1,2 @@
+Fixes:
+• Opening Settings while Device Admin was missing switched native screen off off for good; the setting is now kept, and the screen dims instead until Device Admin is back
