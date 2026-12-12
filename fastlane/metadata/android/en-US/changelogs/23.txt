@@ -1,0 +1,3 @@
+New:
+• Two more sans-serif overlay fonts: Geometric (Montserrat) and Modern (Inter)
+• Choose the order of the overlay's lines (caption, date, place), e.g. the caption below the date

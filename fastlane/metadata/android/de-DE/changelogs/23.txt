@@ -1,0 +1,3 @@
+Neu:
+• Zwei weitere serifenlose Schriften für die Einblendung: Geometrisch (Montserrat) und Modern (Inter)
+• Reihenfolge der Zeilen (Bildunterschrift, Datum, Ort) wählbar, z. B. die Bildunterschrift unter dem Datum

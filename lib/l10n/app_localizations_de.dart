@@ -679,6 +679,30 @@ class AppLocalizationsDe extends AppLocalizations {
   String get fontRounded => 'Abgerundet (Quicksand)';
 
   @override
+  String get fontGeometric => 'Geometrisch (Montserrat)';
+
+  @override
+  String get fontModern => 'Modern (Inter)';
+
+  @override
+  String get lineOrder => 'Reihenfolge';
+
+  @override
+  String get lineOrderHint => 'Von oben nach unten. Mit den Pfeilen eine Zeile verschieben.';
+
+  @override
+  String get lineDate => 'Datum';
+
+  @override
+  String get linePlace => 'Ort';
+
+  @override
+  String get moveUp => 'Nach oben';
+
+  @override
+  String get moveDown => 'Nach unten';
+
+  @override
   String get sectionPhotoSourceSummary => 'Woher die Fotos kommen';
 
   @override

@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 import 'dart:ui' show FontVariation;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../../domain/models/overlay_line_order.dart';
 import '../../domain/models/overlay_text_style.dart';
 import '../../domain/models/photo_entry.dart';
 import '../../l10n/app_localizations.dart';
@@ -19,6 +20,7 @@ class PhotoInfoOverlay extends StatelessWidget {
   final OverlayTextStyle dateStyle; // The date and place lines
   final String? locationName; // Resolved location name from geocoding
   final String font; // A key of OverlayFont.all, e.g. 'script'
+  final List<String> order; // See OverlayLineOrder
 
   const PhotoInfoOverlay({
     super.key,
@@ -32,6 +34,7 @@ class PhotoInfoOverlay extends StatelessWidget {
     this.dateStyle = const OverlayTextStyle(),
     this.locationName,
     this.font = 'default',
+    this.order = OverlayLineOrder.defaultOrder,
   });
 
   /// Formats the date in the chosen style. The order of day/month/year comes
@@ -88,25 +91,28 @@ class PhotoInfoOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final List<String> infoLines = [];
+    String? dateText;
+    String? placeText;
 
     if (showDateAndPlace) {
       // Capture date from EXIF; the file date only if that fallback is on
       final date = photo.captureDate ??
           (dateFallbackToFile && photo.exifLoaded ? photo.date : null);
       if (date != null) {
-        infoLines.add(_formatDate(context, date));
+        dateText = _formatDate(context, date);
       }
 
       // Add location if available
       if (locationName != null && locationName!.isNotEmpty) {
-        infoLines.add(locationName!);
+        placeText = locationName;
       }
     }
 
     return OverlayTextBlock(
       caption: caption,
-      infoLines: infoLines,
+      date: dateText,
+      place: placeText,
+      order: order,
       position: position,
       font: font,
       captionStyle: captionStyle,
@@ -115,12 +121,14 @@ class PhotoInfoOverlay extends StatelessWidget {
   }
 }
 
-/// The overlay's text, placed in a corner of the screen: the caption first,
-/// then the date and place lines. Used by the slideshow and the settings
+/// The overlay's text, placed in a corner of the screen: the caption, date
+/// and place lines in the chosen order. Used by the slideshow and the settings
 /// preview, so the preview looks exactly like the frame.
 class OverlayTextBlock extends StatelessWidget {
   final String? caption;
-  final List<String> infoLines;
+  final String? date;
+  final String? place;
+  final List<String> order; // See OverlayLineOrder
   final String position; // 'bottomRight', 'bottomLeft', 'topRight', 'topLeft'
   final String font; // A key of OverlayFont.all
   final OverlayTextStyle captionStyle;
@@ -129,7 +137,9 @@ class OverlayTextBlock extends StatelessWidget {
   const OverlayTextBlock({
     super.key,
     required this.caption,
-    required this.infoLines,
+    required this.date,
+    required this.place,
+    this.order = OverlayLineOrder.defaultOrder,
     required this.position,
     required this.font,
     required this.captionStyle,
@@ -169,13 +179,36 @@ class OverlayTextBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasCaption = caption != null && caption!.isNotEmpty;
-    if (infoLines.isEmpty && !hasCaption) {
+    bool has(String? s) => s != null && s.isNotEmpty;
+    if (!has(caption) && !has(date) && !has(place)) {
       return const SizedBox.shrink();
     }
 
     final maxWidth = MediaQuery.of(context).size.width * 0.6;
     final textAlign = _leftAligned ? TextAlign.left : TextAlign.right;
+
+    Widget? line(String key) {
+      switch (key) {
+        case OverlayLineOrder.caption:
+          if (!has(caption)) return null;
+          // A caption wraps to at most 4 lines within 60% of the screen width.
+          return ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: maxWidth),
+            child: Text(
+              caption!,
+              maxLines: 4,
+              overflow: TextOverflow.ellipsis,
+              textAlign: textAlign,
+              style: textStyle(font, captionStyle),
+            ),
+          );
+        case OverlayLineOrder.date:
+          return has(date) ? Text(date!, style: textStyle(font, dateStyle)) : null;
+        case OverlayLineOrder.place:
+          return has(place) ? Text(place!, style: textStyle(font, dateStyle)) : null;
+      }
+      return null;
+    }
 
     return Align(
       alignment: _alignment,
@@ -186,19 +219,8 @@ class OverlayTextBlock extends StatelessWidget {
           crossAxisAlignment:
               _leftAligned ? CrossAxisAlignment.start : CrossAxisAlignment.end,
           children: [
-            // A caption wraps to at most 4 lines within 60% of the screen width.
-            if (hasCaption)
-              ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: maxWidth),
-                child: Text(
-                  caption!,
-                  maxLines: 4,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: textAlign,
-                  style: textStyle(font, captionStyle),
-                ),
-              ),
-            ...infoLines.map((line) => Text(line, style: textStyle(font, dateStyle))),
+            for (final key in OverlayLineOrder.normalise(order))
+              if (line(key) case final widget?) widget,
           ],
         ),
       ),

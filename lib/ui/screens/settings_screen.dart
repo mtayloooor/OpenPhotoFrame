@@ -24,6 +24,7 @@ import '../../infrastructure/services/native_screen_control_service.dart';
 import '../../infrastructure/services/keep_alive_service.dart';
 import '../../infrastructure/services/app_launcher_service.dart';
 import '../widgets/overlay_fonts.dart';
+import '../../domain/models/overlay_line_order.dart';
 import '../widgets/photo_info_overlay.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -74,6 +75,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
   // Photo info settings
   late bool _showPhotoInfo;
   late String _photoInfoPosition;
+  late List<String> _overlayLineOrder;
   late OverlayTextStyle _captionTextStyle;
   late OverlayTextStyle _dateTextStyle;
   late bool _geocodingEnabled;
@@ -177,6 +179,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     // Photo info settings
     _showPhotoInfo = config.showPhotoInfo;
     _photoInfoPosition = config.photoInfoPosition;
+    _overlayLineOrder = config.overlayLineOrder;
     _captionTextStyle = config.captionTextStyle;
     _dateTextStyle = config.dateTextStyle;
     _geocodingEnabled = config.geocodingEnabled;
@@ -424,6 +427,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     // Photo info settings
     config.showPhotoInfo = _showPhotoInfo;
     config.photoInfoPosition = _photoInfoPosition;
+    config.overlayLineOrder = _overlayLineOrder;
     config.captionTextStyle = _captionTextStyle;
     config.dateTextStyle = _dateTextStyle;
     config.geocodingEnabled = _geocodingEnabled;
@@ -898,6 +902,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
             _dateTextStyle,
             (style) => setState(() => _dateTextStyle = style),
           ),
+        _buildLineOrderEditor(),
       ],
 
       if (_showPhotoInfo) ...[
@@ -1149,6 +1154,8 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
       'serif': l10n.fontSerif,
       'handwritten': l10n.fontHandwritten,
       'rounded': l10n.fontRounded,
+      'geometric': l10n.fontGeometric,
+      'modern': l10n.fontModern,
     };
     TextStyle styleFor(String key) {
       final font = OverlayFont.byKey(key);
@@ -2908,13 +2915,12 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
   Widget _buildOverlayPreview() {
     final l10n = AppLocalizations.of(context)!;
     final screen = MediaQuery.of(context).size;
-    final lines = <String>[];
-    if (_showPhotoInfo) {
-      lines.add(PhotoInfoOverlay.formatDate(context, DateTime(2021, 12, 25), _photoDateFormat));
-      if (_geocodingEnabled) lines.add(l10n.previewPlace);
-    }
+    final date = _showPhotoInfo
+        ? PhotoInfoOverlay.formatDate(context, DateTime(2021, 12, 25), _photoDateFormat)
+        : null;
+    final place = _showPhotoInfo && _geocodingEnabled ? l10n.previewPlace : null;
     final caption = _showCaption ? l10n.previewCaption : null;
-    final empty = lines.isEmpty && caption == null;
+    final empty = date == null && caption == null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -2947,7 +2953,9 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                         )
                       : OverlayTextBlock(
                           caption: caption,
-                          infoLines: lines,
+                          date: date,
+                          place: place,
+                          order: _overlayLineOrder,
                           position: _photoInfoPosition,
                           font: _metadataFont,
                           captionStyle: _captionTextStyle,
@@ -2959,6 +2967,73 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           ),
         ),
       ],
+    );
+  }
+
+  /// The order of the overlay's lines, top to bottom, with arrows to move
+  /// them. Only the lines that are switched on are listed.
+  Widget _buildLineOrderEditor() {
+    final l10n = AppLocalizations.of(context)!;
+    final visible = <String>{
+      if (_showCaption) OverlayLineOrder.caption,
+      if (_showPhotoInfo) OverlayLineOrder.date,
+      if (_showPhotoInfo && _geocodingEnabled) OverlayLineOrder.place,
+    };
+    if (visible.length < 2) return const SizedBox.shrink();
+    final labels = {
+      OverlayLineOrder.caption: (l10n.captionText, Icons.short_text),
+      OverlayLineOrder.date: (l10n.lineDate, Icons.calendar_today),
+      OverlayLineOrder.place: (l10n.linePlace, Icons.location_on_outlined),
+    };
+    final shown = _overlayLineOrder.where(visible.contains).toList();
+    void move(String line, bool up) => setState(() => _overlayLineOrder =
+        OverlayLineOrder.move(_overlayLineOrder, line, up: up, visible: visible));
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.swap_vert, size: 20),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(l10n.lineOrder, style: Theme.of(context).textTheme.titleMedium),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.only(left: 32, top: 2, bottom: 4),
+            child: Text(
+              l10n.lineOrderHint,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+            ),
+          ),
+          for (var i = 0; i < shown.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(left: 32),
+              child: Row(
+                children: [
+                  Icon(labels[shown[i]]!.$2, size: 18),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(labels[shown[i]]!.$1)),
+                  IconButton(
+                    tooltip: l10n.moveUp,
+                    icon: const Icon(Icons.arrow_upward),
+                    onPressed: i == 0 ? null : () => move(shown[i], true),
+                  ),
+                  IconButton(
+                    tooltip: l10n.moveDown,
+                    icon: const Icon(Icons.arrow_downward),
+                    onPressed: i == shown.length - 1 ? null : () => move(shown[i], false),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 

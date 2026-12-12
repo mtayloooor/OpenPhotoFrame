@@ -750,7 +750,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
           // 3. Photo Info Overlay
           if ((config.showPhotoInfo || config.showCaption) && _currentPhoto != null)
             PhotoInfoOverlay(
-              key: ValueKey('photo_info_${_currentPhoto!.file.path}_${config.photoInfoPosition}_${config.metadataFont}_${config.captionTextStyle.key}_${config.dateTextStyle.key}'),
+              key: ValueKey('photo_info_${_currentPhoto!.file.path}_${config.photoInfoPosition}_${config.metadataFont}_${config.captionTextStyle.key}_${config.dateTextStyle.key}_${config.overlayLineOrder.join(',')}'),
               photo: _currentPhoto!,
               showDateAndPlace: config.showPhotoInfo,
               caption: config.showCaption ? _currentCaption : null,
@@ -761,6 +761,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
               dateStyle: config.dateTextStyle,
               locationName: config.geocodingEnabled ? _currentLocationName : null,
               font: config.metadataFont,
+              order: config.overlayLineOrder,
             ),
 
           // 4. Touch Layer (Invisible, on top)

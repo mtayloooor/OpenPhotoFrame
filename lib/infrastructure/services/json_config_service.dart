@@ -5,6 +5,7 @@ import 'package:logging/logging.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../domain/interfaces/config_provider.dart';
 import '../../domain/models/overlay_text_style.dart';
+import '../../domain/models/overlay_line_order.dart';
 
 enum ConfigLoadState {
   clean,
@@ -517,7 +518,7 @@ class JsonConfigService extends ConfigProvider {
     _config['use_script_font_for_metadata'] = value;
   }
 
-  static const metadataFonts = ['default', 'script', 'serif', 'handwritten', 'rounded'];
+  static const metadataFonts = ['default', 'script', 'serif', 'handwritten', 'rounded', 'geometric', 'modern'];
 
   @override
   String get metadataFont {
@@ -585,6 +586,14 @@ class JsonConfigService extends ConfigProvider {
     }
   }
   
+  @override
+  List<String> get overlayLineOrder => OverlayLineOrder.normalise(_config['overlay_line_order']);
+
+  @override
+  set overlayLineOrder(List<String> value) {
+    _config['overlay_line_order'] = OverlayLineOrder.normalise(value);
+  }
+
   // Geocoding settings
   @override
   bool get geocodingEnabled => _config['geocoding_enabled'] ?? false;

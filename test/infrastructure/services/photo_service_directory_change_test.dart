@@ -181,6 +181,10 @@ class MockConfigProvider extends ChangeNotifier implements ConfigProvider {
   OverlayTextStyle get dateTextStyle => const OverlayTextStyle();
   @override
   set dateTextStyle(OverlayTextStyle value) {}
+  @override
+  List<String> get overlayLineOrder => const ['caption', 'date', 'place'];
+  @override
+  set overlayLineOrder(List<String> value) {}
 
   @override
   String get photoFit => 'fit';

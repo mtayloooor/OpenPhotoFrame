@@ -21,6 +21,10 @@ class OverlayFont {
         scale: 1.15, variations: [FontVariation('wght', 500)]),
     OverlayFont('rounded', 'Quicksand',
         variations: [FontVariation('wght', 500)]),
+    OverlayFont('geometric', 'Montserrat',
+        variations: [FontVariation('wght', 500)]),
+    OverlayFont('modern', 'Inter',
+        variations: [FontVariation('wght', 500)]),
   ];
 
   static OverlayFont byKey(String key) =>

@@ -1244,6 +1244,54 @@ abstract class AppLocalizations {
   /// **'Rounded (Quicksand)'**
   String get fontRounded;
 
+  /// No description provided for @fontGeometric.
+  ///
+  /// In en, this message translates to:
+  /// **'Geometric (Montserrat)'**
+  String get fontGeometric;
+
+  /// No description provided for @fontModern.
+  ///
+  /// In en, this message translates to:
+  /// **'Modern (Inter)'**
+  String get fontModern;
+
+  /// No description provided for @lineOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Order'**
+  String get lineOrder;
+
+  /// No description provided for @lineOrderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Top to bottom. Use the arrows to move a line.'**
+  String get lineOrderHint;
+
+  /// No description provided for @lineDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get lineDate;
+
+  /// No description provided for @linePlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Place'**
+  String get linePlace;
+
+  /// No description provided for @moveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get moveUp;
+
+  /// No description provided for @moveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get moveDown;
+
   /// No description provided for @sectionPhotoSourceSummary.
   ///
   /// In en, this message translates to:

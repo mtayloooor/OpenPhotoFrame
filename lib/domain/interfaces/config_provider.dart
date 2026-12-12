@@ -108,7 +108,8 @@ abstract class ConfigProvider extends ChangeNotifier {
 
   // Font for the photo info / caption overlay:
   // 'default' (Roboto), 'script' (Rouge Script), 'serif' (Playfair Display),
-  // 'handwritten' (Caveat), 'rounded' (Quicksand).
+  // 'handwritten' (Caveat), 'rounded' (Quicksand),
+  // 'geometric' (Montserrat), 'modern' (Inter).
   // Falls back to useScriptFontForMetadata when not set.
   String get metadataFont;
   set metadataFont(String value);
@@ -130,6 +131,9 @@ abstract class ConfigProvider extends ChangeNotifier {
   set captionTextStyle(OverlayTextStyle value);
   OverlayTextStyle get dateTextStyle; // The date and place lines
   set dateTextStyle(OverlayTextStyle value);
+  // The overlay's lines top to bottom: 'caption', 'date', 'place' (see OverlayLineOrder).
+  List<String> get overlayLineOrder;
+  set overlayLineOrder(List<String> value);
   
   // Geocoding settings
   bool get geocodingEnabled; // Enable reverse geocoding for GPS coordinates
