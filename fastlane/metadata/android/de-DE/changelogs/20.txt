@@ -1,0 +1,5 @@
+Verbesserungen:
+• Schnelleinstellungen oben in den Einstellungen: vier große Kacheln für Foto-Layout, Fotoinfo, Uhr und nächtliches Ausschalten, jeweils mit einer Details-Schaltfläche
+• Jeder Einstellungsbereich öffnet sich jetzt auf einer eigenen Seite
+• Weitere Schriftarten für Fotoinfo und Bildunterschriften: Serifen (Playfair Display), Handschrift (Caveat) und abgerundet (Quicksand)
+• Die Android-Seite kann Tailscale, Syncthing und die Android-Einstellungen öffnen

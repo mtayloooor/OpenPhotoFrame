@@ -614,4 +614,98 @@ class AppLocalizationsDe extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get quickSettings => 'Schnelleinstellungen';
+
+  @override
+  String get allSettings => 'Alle Einstellungen';
+
+  @override
+  String get details => 'Details';
+
+  @override
+  String get quickLayout => 'Layout';
+
+  @override
+  String get quickPhotoInfo => 'Fotoinfo';
+
+  @override
+  String get quickClock => 'Uhr';
+
+  @override
+  String get quickNightOff => 'Nachts ausschalten';
+
+  @override
+  String get stateOn => 'An';
+
+  @override
+  String get stateOff => 'Aus';
+
+  @override
+  String get photoInfoModeDate => 'Datum';
+
+  @override
+  String get photoInfoModeCaption => 'Bildunterschrift';
+
+  @override
+  String get photoInfoModeBoth => 'Datum + Bildunterschrift';
+
+  @override
+  String get layoutShortFit => 'Ganzes Foto';
+
+  @override
+  String get layoutShortFill => 'Bildschirm füllen';
+
+  @override
+  String get layoutShortSmart => 'Smart füllen';
+
+  @override
+  String get overlayFont => 'Schriftart';
+
+  @override
+  String get fontDefault => 'Standard';
+
+  @override
+  String get fontScript => 'Schreibschrift (Rouge Script)';
+
+  @override
+  String get fontSerif => 'Serifen (Playfair Display)';
+
+  @override
+  String get fontHandwritten => 'Handschrift (Caveat)';
+
+  @override
+  String get fontRounded => 'Abgerundet (Quicksand)';
+
+  @override
+  String get sectionPhotoSourceSummary => 'Woher die Fotos kommen';
+
+  @override
+  String get sectionAndroidSummary => 'Autostart, Updates, andere Apps';
+
+  @override
+  String get otherApps => 'Andere Apps';
+
+  @override
+  String get otherAppsWarning =>
+      'Wenn du eine dieser Apps öffnest, verlässt du die Bilderrahmen-App. Am Rahmen selbst gibt es keinen Weg zurück, daher muss der Rahmen danach eventuell neu gestartet werden (Stecker ziehen und wieder einstecken), damit wieder Fotos angezeigt werden.';
+
+  @override
+  String get openTailscale => 'Tailscale öffnen';
+
+  @override
+  String get openSyncthing => 'Syncthing öffnen';
+
+  @override
+  String get openAndroidSettings => 'Android-Einstellungen öffnen';
+
+  @override
+  String get leaveAppTitle => 'Bilderrahmen verlassen?';
+
+  @override
+  String get openApp => 'Öffnen';
+
+  @override
+  String get openAppFailed => 'Die App konnte nicht geöffnet werden';
 }

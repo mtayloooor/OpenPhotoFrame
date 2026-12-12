@@ -1117,6 +1117,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 year ago} other{{count} years ago}}'**
   String dateYearsAgo(int count);
+
+  /// No description provided for @quickSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick settings'**
+  String get quickSettings;
+
+  /// No description provided for @allSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'All settings'**
+  String get allSettings;
+
+  /// No description provided for @details.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get details;
+
+  /// No description provided for @quickLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout'**
+  String get quickLayout;
+
+  /// No description provided for @quickPhotoInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo info'**
+  String get quickPhotoInfo;
+
+  /// No description provided for @quickClock.
+  ///
+  /// In en, this message translates to:
+  /// **'Clock'**
+  String get quickClock;
+
+  /// No description provided for @quickNightOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off at night'**
+  String get quickNightOff;
+
+  /// No description provided for @stateOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get stateOn;
+
+  /// No description provided for @stateOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get stateOff;
+
+  /// No description provided for @photoInfoModeDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get photoInfoModeDate;
+
+  /// No description provided for @photoInfoModeCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Caption'**
+  String get photoInfoModeCaption;
+
+  /// No description provided for @photoInfoModeBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Date + caption'**
+  String get photoInfoModeBoth;
+
+  /// No description provided for @layoutShortFit.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole photo'**
+  String get layoutShortFit;
+
+  /// No description provided for @layoutShortFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill screen'**
+  String get layoutShortFill;
+
+  /// No description provided for @layoutShortSmart.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart fill'**
+  String get layoutShortSmart;
+
+  /// No description provided for @overlayFont.
+  ///
+  /// In en, this message translates to:
+  /// **'Font'**
+  String get overlayFont;
+
+  /// No description provided for @fontDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get fontDefault;
+
+  /// No description provided for @fontScript.
+  ///
+  /// In en, this message translates to:
+  /// **'Script (Rouge Script)'**
+  String get fontScript;
+
+  /// No description provided for @fontSerif.
+  ///
+  /// In en, this message translates to:
+  /// **'Serif (Playfair Display)'**
+  String get fontSerif;
+
+  /// No description provided for @fontHandwritten.
+  ///
+  /// In en, this message translates to:
+  /// **'Handwriting (Caveat)'**
+  String get fontHandwritten;
+
+  /// No description provided for @fontRounded.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounded (Quicksand)'**
+  String get fontRounded;
+
+  /// No description provided for @sectionPhotoSourceSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Where the photos come from'**
+  String get sectionPhotoSourceSummary;
+
+  /// No description provided for @sectionAndroidSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Start on boot, updates, other apps'**
+  String get sectionAndroidSummary;
+
+  /// No description provided for @otherApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Other apps'**
+  String get otherApps;
+
+  /// No description provided for @otherAppsWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening one of these apps leaves the photo frame app. There is no way back to it from the frame itself, so the frame may need to be restarted (unplug it and plug it back in) to show photos again.'**
+  String get otherAppsWarning;
+
+  /// No description provided for @openTailscale.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Tailscale'**
+  String get openTailscale;
+
+  /// No description provided for @openSyncthing.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Syncthing'**
+  String get openSyncthing;
+
+  /// No description provided for @openAndroidSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Android Settings'**
+  String get openAndroidSettings;
+
+  /// No description provided for @leaveAppTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the photo frame?'**
+  String get leaveAppTitle;
+
+  /// No description provided for @openApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get openApp;
+
+  /// No description provided for @openAppFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the app'**
+  String get openAppFailed;
 }
 
 class _AppLocalizationsDelegate

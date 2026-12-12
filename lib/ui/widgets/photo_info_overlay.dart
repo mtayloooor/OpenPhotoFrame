@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../domain/models/photo_entry.dart';
 import '../../l10n/app_localizations.dart';
+import 'overlay_fonts.dart';
 
 /// Overlay widget that displays photo metadata (caption, date, location).
 class PhotoInfoOverlay extends StatelessWidget {
@@ -14,7 +15,7 @@ class PhotoInfoOverlay extends StatelessWidget {
   final String position; // 'bottomRight', 'bottomLeft', 'topRight', 'topLeft'
   final String size; // 'small', 'medium', 'large'
   final String? locationName; // Resolved location name from geocoding
-  final bool useScriptFont; // Use Rouge Script font for elegant handwritten style
+  final String font; // A key of OverlayFont.all, e.g. 'script'
 
   const PhotoInfoOverlay({
     super.key,
@@ -26,7 +27,7 @@ class PhotoInfoOverlay extends StatelessWidget {
     this.dateFallbackToFile = false,
     this.size = 'small',
     this.locationName,
-    this.useScriptFont = false,
+    this.font = 'default',
   });
 
   Alignment get _alignment {
@@ -163,14 +164,15 @@ class PhotoInfoOverlay extends StatelessWidget {
   }
 
   double get _fontSize {
+    final scale = OverlayFont.byKey(font).scale;
     switch (size) {
       case 'large':
-        return 48;
+        return 48 * scale;
       case 'medium':
-        return 39;
+        return 39 * scale;
       case 'small':
       default:
-        return 30;
+        return 30 * scale;
     }
   }
 
@@ -200,7 +202,8 @@ class PhotoInfoOverlay extends StatelessWidget {
 
   TextStyle get _textStyle {
     return TextStyle(
-        fontFamily: useScriptFont ? 'RougeScript' : null,
+        fontFamily: OverlayFont.byKey(font).family,
+        fontVariations: OverlayFont.byKey(font).variations,
         fontSize: _fontSize,
         fontWeight: FontWeight.w400,
         color: Colors.white,

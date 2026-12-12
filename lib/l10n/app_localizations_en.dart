@@ -608,4 +608,98 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get quickSettings => 'Quick settings';
+
+  @override
+  String get allSettings => 'All settings';
+
+  @override
+  String get details => 'Details';
+
+  @override
+  String get quickLayout => 'Layout';
+
+  @override
+  String get quickPhotoInfo => 'Photo info';
+
+  @override
+  String get quickClock => 'Clock';
+
+  @override
+  String get quickNightOff => 'Turn off at night';
+
+  @override
+  String get stateOn => 'On';
+
+  @override
+  String get stateOff => 'Off';
+
+  @override
+  String get photoInfoModeDate => 'Date';
+
+  @override
+  String get photoInfoModeCaption => 'Caption';
+
+  @override
+  String get photoInfoModeBoth => 'Date + caption';
+
+  @override
+  String get layoutShortFit => 'Whole photo';
+
+  @override
+  String get layoutShortFill => 'Fill screen';
+
+  @override
+  String get layoutShortSmart => 'Smart fill';
+
+  @override
+  String get overlayFont => 'Font';
+
+  @override
+  String get fontDefault => 'Standard';
+
+  @override
+  String get fontScript => 'Script (Rouge Script)';
+
+  @override
+  String get fontSerif => 'Serif (Playfair Display)';
+
+  @override
+  String get fontHandwritten => 'Handwriting (Caveat)';
+
+  @override
+  String get fontRounded => 'Rounded (Quicksand)';
+
+  @override
+  String get sectionPhotoSourceSummary => 'Where the photos come from';
+
+  @override
+  String get sectionAndroidSummary => 'Start on boot, updates, other apps';
+
+  @override
+  String get otherApps => 'Other apps';
+
+  @override
+  String get otherAppsWarning =>
+      'Opening one of these apps leaves the photo frame app. There is no way back to it from the frame itself, so the frame may need to be restarted (unplug it and plug it back in) to show photos again.';
+
+  @override
+  String get openTailscale => 'Open Tailscale';
+
+  @override
+  String get openSyncthing => 'Open Syncthing';
+
+  @override
+  String get openAndroidSettings => 'Open Android Settings';
+
+  @override
+  String get leaveAppTitle => 'Leave the photo frame?';
+
+  @override
+  String get openApp => 'Open';
+
+  @override
+  String get openAppFailed => 'Could not open the app';
 }

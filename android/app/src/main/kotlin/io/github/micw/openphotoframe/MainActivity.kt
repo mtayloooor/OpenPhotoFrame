@@ -15,6 +15,7 @@ class MainActivity : FlutterActivity() {
     private lateinit var screenControlHandler: ScreenControlHandler
     private lateinit var keepAliveHandler: KeepAliveHandler
     private lateinit var updaterHandler: UpdaterHandler
+    private lateinit var appLauncherHandler: AppLauncherHandler
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -47,6 +48,9 @@ class MainActivity : FlutterActivity() {
 
         updaterHandler = UpdaterHandler(this)
         updaterHandler.configureChannel(flutterEngine)
+
+        appLauncherHandler = AppLauncherHandler(this)
+        appLauncherHandler.configureChannel(flutterEngine)
     }
 
     override fun onStart() {

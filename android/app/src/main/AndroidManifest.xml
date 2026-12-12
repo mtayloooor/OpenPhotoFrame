@@ -116,5 +116,12 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- Settings > Android > Other apps can open these -->
+        <package android:name="com.tailscale.ipn"/>
+        <package android:name="com.github.catfriend1.syncthingfork"/>
+        <package android:name="com.nutomic.syncthingandroid"/>
+        <intent>
+            <action android:name="android.settings.SETTINGS"/>
+        </intent>
     </queries>
 </manifest>

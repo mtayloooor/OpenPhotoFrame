@@ -290,5 +290,36 @@
         "type": "int"
       }
     }
-  }
+  },
+  "quickSettings": "Quick settings",
+  "allSettings": "All settings",
+  "details": "Details",
+  "quickLayout": "Layout",
+  "quickPhotoInfo": "Photo info",
+  "quickClock": "Clock",
+  "quickNightOff": "Turn off at night",
+  "stateOn": "On",
+  "stateOff": "Off",
+  "photoInfoModeDate": "Date",
+  "photoInfoModeCaption": "Caption",
+  "photoInfoModeBoth": "Date + caption",
+  "layoutShortFit": "Whole photo",
+  "layoutShortFill": "Fill screen",
+  "layoutShortSmart": "Smart fill",
+  "overlayFont": "Font",
+  "fontDefault": "Standard",
+  "fontScript": "Script (Rouge Script)",
+  "fontSerif": "Serif (Playfair Display)",
+  "fontHandwritten": "Handwriting (Caveat)",
+  "fontRounded": "Rounded (Quicksand)",
+  "sectionPhotoSourceSummary": "Where the photos come from",
+  "sectionAndroidSummary": "Start on boot, updates, other apps",
+  "otherApps": "Other apps",
+  "otherAppsWarning": "Opening one of these apps leaves the photo frame app. There is no way back to it from the frame itself, so the frame may need to be restarted (unplug it and plug it back in) to show photos again.",
+  "openTailscale": "Open Tailscale",
+  "openSyncthing": "Open Syncthing",
+  "openAndroidSettings": "Open Android Settings",
+  "leaveAppTitle": "Leave the photo frame?",
+  "openApp": "Open",
+  "openAppFailed": "Could not open the app"
 }

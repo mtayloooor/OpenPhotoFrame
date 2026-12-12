@@ -105,6 +105,13 @@ abstract class ConfigProvider extends ChangeNotifier {
   bool get useScriptFontForMetadata; // Use handwritten script font (Rouge Script) for metadata
   set useScriptFontForMetadata(bool value);
 
+  // Font for the photo info / caption overlay:
+  // 'default' (Roboto), 'script' (Rouge Script), 'serif' (Playfair Display),
+  // 'handwritten' (Caveat), 'rounded' (Quicksand).
+  // Falls back to useScriptFontForMetadata when not set.
+  String get metadataFont;
+  set metadataFont(String value);
+
   // 'full' (25 December 2024), 'weekday' (Wednesday, 25 December 2024),
   // 'monthYear' (December 2024), 'year' (2024), 'numeric' (25/12/2024), 'relative' (5 years ago)
   String get photoDateFormat;

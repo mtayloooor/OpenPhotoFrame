@@ -189,6 +189,11 @@ class FakeConfigProvider extends ChangeNotifier implements ConfigProvider {
   set useScriptFontForMetadata(bool value) {}
 
   @override
+  String get metadataFont => 'default';
+  @override
+  set metadataFont(String value) {}
+
+  @override
   String get photoFit => 'fit';
   @override
   set photoFit(String value) {}

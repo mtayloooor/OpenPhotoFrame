@@ -20,6 +20,8 @@ import '../../infrastructure/services/webdav_sync_service.dart';
 import '../../infrastructure/services/autostart_service.dart';
 import '../../infrastructure/services/native_screen_control_service.dart';
 import '../../infrastructure/services/keep_alive_service.dart';
+import '../../infrastructure/services/app_launcher_service.dart';
+import '../widgets/overlay_fonts.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 const PermissionRequestOption _devicePhotoPermissionRequest =
@@ -71,7 +73,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
   late String _photoInfoPosition;
   late String _photoInfoSize;
   late bool _geocodingEnabled;
-  late bool _useScriptFontForMetadata;
+  late String _metadataFont;
   late String _photoDateFormat;
   late bool _photoDateFallbackToFile;
   late bool _showCaption;
@@ -87,6 +89,12 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
   
   // Screen orientation setting
   late String _screenOrientation;
+
+  // Which settings page is open (null = the main page)
+  String? _page;
+
+  // Other apps found on the device (Android page)
+  Map<String, bool> _otherApps = const {};
 
   bool _isTestingConnection = false;
   String? _connectionTestResult;
@@ -161,7 +169,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     _photoInfoPosition = config.photoInfoPosition;
     _photoInfoSize = config.photoInfoSize;
     _geocodingEnabled = config.geocodingEnabled;
-    _useScriptFontForMetadata = config.useScriptFontForMetadata;
+    _metadataFont = config.metadataFont;
     _photoDateFormat = config.photoDateFormat;
     _photoDateFallbackToFile = config.photoDateFallbackToFile;
     _showCaption = config.showCaption;
@@ -351,7 +359,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     config.photoInfoPosition = _photoInfoPosition;
     config.photoInfoSize = _photoInfoSize;
     config.geocodingEnabled = _geocodingEnabled;
-    config.useScriptFontForMetadata = _useScriptFontForMetadata;
+    config.metadataFont = _metadataFont;
     config.photoDateFormat = _photoDateFormat;
     config.photoDateFallbackToFile = _photoDateFallbackToFile;
     config.showCaption = _showCaption;
@@ -390,333 +398,734 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     }
   }
 
+  /// Which settings page is open: null = the main page (quick settings and
+  /// the list of sections), else one of the _page* keys below.
+  static const _pageSlideshow = 'slideshow';
+  static const _pageClock = 'clock';
+  static const _pagePhotoInfo = 'photoInfo';
+  static const _pagePhotoSource = 'photoSource';
+  static const _pageSchedule = 'schedule';
+  static const _pageAndroid = 'android';
+
+  Future<void> _goBack() async {
+    if (_page != null) {
+      setState(() => _page = null);
+      return;
+    }
+    await _saveSettings();
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  String _pageTitle(String? page) {
+    final l10n = AppLocalizations.of(context)!;
+    switch (page) {
+      case _pageSlideshow:
+        return l10n.sectionSlideshow;
+      case _pageClock:
+        return l10n.sectionClock;
+      case _pagePhotoInfo:
+        return l10n.sectionPhotoInfo;
+      case _pagePhotoSource:
+        return l10n.sectionPhotoSource;
+      case _pageSchedule:
+        return l10n.sectionDisplaySchedule;
+      case _pageAndroid:
+        return l10n.sectionAndroid;
+      default:
+        return l10n.settings;
+    }
+  }
+
+  List<Widget> _pageItems(String page) {
+    switch (page) {
+      case _pageSlideshow:
+        return _slideshowItems();
+      case _pageClock:
+        return _clockItems();
+      case _pagePhotoInfo:
+        return _photoInfoItems();
+      case _pagePhotoSource:
+        return _photoSourceItems();
+      case _pageSchedule:
+        return _scheduleItems();
+      case _pageAndroid:
+        return _androidItems();
+      default:
+        return const [];
+    }
+  }
+
+  void _openPage(String page) {
+    setState(() => _page = page);
+    if (page == _pageAndroid) _loadOtherApps();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(AppLocalizations.of(context)!.settings),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () async {
-            await _saveSettings();
-            if (mounted) Navigator.of(context).pop();
-          },
+    final page = _page;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _goBack();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(_pageTitle(page)),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: _goBack,
+          ),
+        ),
+        body: ListView(
+          key: PageStorageKey('settings_${page ?? 'main'}'),
+          padding: const EdgeInsets.all(16),
+          children: page == null ? _mainItems() : _pageItems(page),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          // === DEVICE ADMIN WARNING ===
-          if (Platform.isAndroid && _deviceAdminEnabled) ..._buildDeviceAdminWarning(),
-          
-          // === SLIDESHOW SETTINGS ===
-          _buildSectionHeader(AppLocalizations.of(context)!.sectionSlideshow),
-          const SizedBox(height: 8),
-          
-          // Slide Duration
-          _buildSliderSetting(
-            icon: Icons.timer,
-            title: AppLocalizations.of(context)!.slideDuration,
-            value: _slideDurationMinutes.toDouble(),
-            min: 1,
-            max: 15,
-            divisions: 14,
-            unit: AppLocalizations.of(context)!.unitMinutes,
-            onChanged: (value) {
-              setState(() => _slideDurationMinutes = value.round());
-            },
+    );
+  }
+
+  // === MAIN PAGE ===
+
+  List<Widget> _mainItems() {
+    final l10n = AppLocalizations.of(context)!;
+    return [
+      // === DEVICE ADMIN WARNING ===
+      if (Platform.isAndroid && _deviceAdminEnabled) ..._buildDeviceAdminWarning(),
+
+      _buildSectionHeader(l10n.quickSettings),
+      const SizedBox(height: 12),
+      _buildQuickSettings(),
+      const SizedBox(height: 24),
+
+      _buildSectionHeader(l10n.allSettings),
+      const SizedBox(height: 8),
+      _buildSectionLink(
+        _pageSlideshow,
+        Icons.slideshow,
+        '$_slideDurationMinutes ${l10n.unitMinutes} · ${_layoutShortLabel()}',
+      ),
+      _buildSectionLink(
+        _pageClock,
+        Icons.access_time,
+        _showClock ? l10n.stateOn : l10n.stateOff,
+      ),
+      _buildSectionLink(_pagePhotoInfo, Icons.info_outline, _photoInfoModeLabel()),
+      _buildSectionLink(
+        _pagePhotoSource,
+        Icons.photo_library_outlined,
+        l10n.sectionPhotoSourceSummary,
+      ),
+      _buildSectionLink(
+        _pageSchedule,
+        Icons.nightlight_round,
+        _scheduleEnabled
+            ? '${_nightStartTime.format(context)} – ${_dayStartTime.format(context)}'
+            : l10n.stateOff,
+      ),
+      if (Platform.isAndroid)
+        _buildSectionLink(_pageAndroid, Icons.android, l10n.sectionAndroidSummary),
+      const Divider(),
+
+      // === ABOUT ===
+      ListTile(
+        leading: const Icon(Icons.info_outline),
+        title: Text(AppLocalizations.of(context)!.about),
+        subtitle: Text(
+          AppLocalizations.of(context)!.aboutSubtitle(
+            _appVersion.isEmpty ? '...' : _appVersion,
           ),
-          
-          const SizedBox(height: 16),
-          
-          // Transition Duration (0.5 - 5 seconds, 0.5s steps)
-          _buildSliderSetting(
-            icon: Icons.blur_on,
-            title: AppLocalizations.of(context)!.transitionDuration,
-            value: _transitionDurationSeconds,
-            min: 0.5,
-            max: 5.0,
-            divisions: 9,  // 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0
-            unit: AppLocalizations.of(context)!.unitSeconds,
-            formatValue: (v) => v.toStringAsFixed(1),
-            onChanged: (value) {
-              setState(() => _transitionDurationSeconds = value);
-            },
-          ),
+        ),
+        onTap: () {
+          showAboutDialog(
+            context: context,
+            applicationName: 'Open Photo Frame',
+            applicationVersion: _appVersion.isEmpty ? '...' : _appVersion,
+            applicationLegalese: '© 2026 Michael Wyraz',
+          );
+        },
+      ),
+    ];
+  }
 
-          const SizedBox(height: 16),
+  Widget _buildSectionLink(String page, IconData icon, String subtitle) {
+    return ListTile(
+      leading: Icon(icon),
+      title: Text(_pageTitle(page)),
+      subtitle: Text(subtitle),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => _openPage(page),
+    );
+  }
 
-          _buildPhotoLayoutSelector(),
+  // === QUICK SETTINGS ===
 
-          const SizedBox(height: 8),
+  static const _layoutCycle = ['fit', 'fill', 'smart'];
 
-          SwitchListTile(
-            title: Text(AppLocalizations.of(context)!.blurBorders),
-            subtitle: Text(AppLocalizations.of(context)!.blurBordersSubtitle),
-            secondary: const Icon(Icons.blur_linear),
-            value: _blurBorders,
-            onChanged: (value) {
-              setState(() => _blurBorders = value);
-            },
-          ),
-          
-          const SizedBox(height: 16),
-          
-          // Screen Orientation
-          _buildScreenOrientationSelector(),
-          
-          const SizedBox(height: 24),
-          const Divider(),
-          const SizedBox(height: 16),
-          
-          // === CLOCK SETTINGS ===
-          _buildSectionHeader(AppLocalizations.of(context)!.sectionClock),
-          const SizedBox(height: 8),
-          
-          SwitchListTile(
-            title: Text(AppLocalizations.of(context)!.showClock),
-            subtitle: Text(AppLocalizations.of(context)!.showClockSubtitle),
-            secondary: const Icon(Icons.access_time),
-            value: _showClock,
-            onChanged: (value) {
-              setState(() => _showClock = value);
-            },
-          ),
-          
-          if (_showClock) ...[
-            const SizedBox(height: 8),
-            _buildClockSizeSelector(),
-            const SizedBox(height: 8),
-            _buildClockPositionSelector(),
-          ],
-          
-          const SizedBox(height: 24),
-          const Divider(),
-          const SizedBox(height: 16),
-          
-          // === PHOTO INFO SETTINGS ===
-          _buildSectionHeader(AppLocalizations.of(context)!.sectionPhotoInfo),
-          const SizedBox(height: 8),
-          
-          SwitchListTile(
-            title: Text(AppLocalizations.of(context)!.showPhotoInfo),
-            subtitle: Text(AppLocalizations.of(context)!.showPhotoInfoSubtitle),
-            secondary: const Icon(Icons.info_outline),
-            value: _showPhotoInfo,
-            onChanged: (value) {
-              setState(() => _showPhotoInfo = value);
-            },
-          ),
-          
-          if (_showPhotoInfo) ...[
-            const SizedBox(height: 8),
-            _buildDateFormatSelector(),
-            SwitchListTile(
-              title: Text(AppLocalizations.of(context)!.dateFallbackToFile),
-              subtitle: Text(AppLocalizations.of(context)!.dateFallbackToFileSubtitle),
-              secondary: const Icon(Icons.insert_drive_file_outlined),
-              value: _photoDateFallbackToFile,
-              onChanged: (value) {
-                setState(() => _photoDateFallbackToFile = value);
-              },
-            ),
-          ],
+  String _layoutShortLabel() {
+    final l10n = AppLocalizations.of(context)!;
+    switch (_photoFit) {
+      case 'fill':
+        return l10n.layoutShortFill;
+      case 'smart':
+        return l10n.layoutShortSmart;
+      default:
+        return l10n.layoutShortFit;
+    }
+  }
 
-          SwitchListTile(
-            title: Text(AppLocalizations.of(context)!.showCaption),
-            subtitle: Text(AppLocalizations.of(context)!.showCaptionSubtitle),
-            secondary: const Icon(Icons.short_text),
-            value: _showCaption,
-            onChanged: (value) {
-              setState(() => _showCaption = value);
-            },
-          ),
+  String _photoInfoModeLabel() {
+    final l10n = AppLocalizations.of(context)!;
+    if (_showPhotoInfo && _showCaption) return l10n.photoInfoModeBoth;
+    if (_showPhotoInfo) return l10n.photoInfoModeDate;
+    if (_showCaption) return l10n.photoInfoModeCaption;
+    return l10n.stateOff;
+  }
 
-          if (_showPhotoInfo || _showCaption) ...[
-            const SizedBox(height: 8),
-            _buildPhotoInfoPositionSelector(),
-            const SizedBox(height: 8),
-            _buildPhotoInfoSizeSelector(),
-            const SizedBox(height: 16),
-            SwitchListTile(
-              title: Text(AppLocalizations.of(context)!.useScriptFont),
-              subtitle: Text(AppLocalizations.of(context)!.useScriptFontSubtitle),
-              secondary: const Icon(Icons.font_download),
-              value: _useScriptFontForMetadata,
-              onChanged: (value) {
-                setState(() => _useScriptFontForMetadata = value);
-              },
-            ),
-          ],
+  /// Applies a quick-settings change and saves it straight away.
+  Future<void> _quickChange(VoidCallback change) async {
+    setState(change);
+    final config = context.read<ConfigProvider>();
+    config.photoFit = _photoFit;
+    config.showPhotoInfo = _showPhotoInfo;
+    config.showCaption = _showCaption;
+    config.showClock = _showClock;
+    config.scheduleEnabled = _scheduleEnabled;
+    await config.save();
+  }
 
-          if (_showPhotoInfo) ...[
-            const SizedBox(height: 16),
-            SwitchListTile(
-              title: Text(AppLocalizations.of(context)!.resolveLocationNames),
-              subtitle: Text(AppLocalizations.of(context)!.resolveLocationNamesSubtitle),
-              secondary: const Icon(Icons.location_on),
-              value: _geocodingEnabled,
-              onChanged: (value) {
-                setState(() => _geocodingEnabled = value);
-              },
-            ),
-            if (_geocodingEnabled)
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16),
-                child: Text(
-                  AppLocalizations.of(context)!.nominatimHint,
-                  style: TextStyle(fontSize: 12, color: Colors.grey),
+  void _cycleLayout() {
+    final i = _layoutCycle.indexOf(_photoFit);
+    _quickChange(() => _photoFit = _layoutCycle[(i + 1) % _layoutCycle.length]);
+  }
+
+  /// Off -> date -> caption -> date + caption -> off.
+  void _cyclePhotoInfo() {
+    _quickChange(() {
+      if (!_showPhotoInfo && !_showCaption) {
+        _showPhotoInfo = true;
+      } else if (_showPhotoInfo && !_showCaption) {
+        _showPhotoInfo = false;
+        _showCaption = true;
+      } else if (!_showPhotoInfo && _showCaption) {
+        _showPhotoInfo = true;
+      } else {
+        _showPhotoInfo = false;
+        _showCaption = false;
+      }
+    });
+  }
+
+  Widget _buildQuickSettings() {
+    final l10n = AppLocalizations.of(context)!;
+    final tiles = [
+      _buildQuickTile(
+        icon: Icons.aspect_ratio,
+        title: l10n.quickLayout,
+        value: _layoutShortLabel(),
+        active: true,
+        onTap: _cycleLayout,
+        page: _pageSlideshow,
+      ),
+      _buildQuickTile(
+        icon: Icons.info_outline,
+        title: l10n.quickPhotoInfo,
+        value: _photoInfoModeLabel(),
+        active: _showPhotoInfo || _showCaption,
+        onTap: _cyclePhotoInfo,
+        page: _pagePhotoInfo,
+      ),
+      _buildQuickTile(
+        icon: Icons.access_time,
+        title: l10n.quickClock,
+        value: _showClock ? l10n.stateOn : l10n.stateOff,
+        active: _showClock,
+        onTap: () => _quickChange(() => _showClock = !_showClock),
+        page: _pageClock,
+      ),
+      _buildQuickTile(
+        icon: Icons.nightlight_round,
+        title: l10n.quickNightOff,
+        value: _scheduleEnabled
+            ? '${_nightStartTime.format(context)} – ${_dayStartTime.format(context)}'
+            : l10n.stateOff,
+        active: _scheduleEnabled,
+        onTap: () => _quickChange(() => _scheduleEnabled = !_scheduleEnabled),
+        page: _pageSchedule,
+      ),
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 640 ? 4 : 2;
+        return GridView.count(
+          crossAxisCount: columns,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 12,
+          crossAxisSpacing: 12,
+          childAspectRatio: 1.0,
+          children: tiles,
+        );
+      },
+    );
+  }
+
+  Widget _buildQuickTile({
+    required IconData icon,
+    required String title,
+    required String value,
+    required bool active,
+    required VoidCallback onTap,
+    required String page,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final background = active ? scheme.primaryContainer : scheme.surfaceContainerHighest;
+    final foreground = active ? scheme.onPrimaryContainer : scheme.onSurfaceVariant;
+    return Material(
+      color: background,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 8, 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, size: 36, color: foreground),
+              const Spacer(),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: foreground,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
-          ],
-          
-          const SizedBox(height: 24),
-          const Divider(),
-          const SizedBox(height: 16),
-          
-          // === SYNC SETTINGS ===
-          _buildSectionHeader(AppLocalizations.of(context)!.sectionPhotoSource),
-          const SizedBox(height: 8),
-          
-          // Sync Type Selection (includes inline folder selector for local_folder)
-          _buildSyncTypeSelector(),
-          
-          // Nextcloud URL (only visible if nextcloud selected)
-          if (_syncType == 'nextcloud_link') ...[
-            const SizedBox(height: 16),
-            _buildNextcloudSettings(),
-          ],
-          
-          // Sync options (only visible if sync enabled - i.e. Nextcloud)
-          if (_syncType == 'nextcloud_link') ...[
-            const SizedBox(height: 16),
-            
-            // Sync Interval Slider
-            _buildSyncIntervalSlider(),
-            
-            const SizedBox(height: 8),
-            
-            // Delete orphaned files checkbox
-                SwitchListTile(
-              title: Text(AppLocalizations.of(context)!.deleteOrphanedFiles),
-              subtitle: Text(AppLocalizations.of(context)!.deleteOrphanedFilesSubtitle),
-                  secondary: const Icon(Icons.delete_sweep),
-              value: _deleteOrphanedFiles,
-              onChanged: (value) {
-                    setState(() => _deleteOrphanedFiles = value);
-              },
-            ),
-            
-            const SizedBox(height: 16),
-            _buildSyncNowButton(),
-            
-            const SizedBox(height: 8),
-            _buildLastSyncInfo(),
-          ],
-          
-          const SizedBox(height: 24),
-          const Divider(),
-          const SizedBox(height: 16),
-          
-          // === DISPLAY SCHEDULE SETTINGS ===
-          _buildSectionHeader(AppLocalizations.of(context)!.sectionDisplaySchedule),
-          const SizedBox(height: 8),
-          
-          SwitchListTile(
-            title: Text(AppLocalizations.of(context)!.dayNightSchedule),
-            subtitle: Text(AppLocalizations.of(context)!.dayNightScheduleSubtitle),
-            secondary: const Icon(Icons.nightlight_round),
-            value: _scheduleEnabled,
-            onChanged: (value) {
-              setState(() => _scheduleEnabled = value);
-            },
-          ),
-          
-          if (_scheduleEnabled) ..._buildScheduleSettings(),
-          
-          const SizedBox(height: 24),
-          const Divider(),
-          const SizedBox(height: 16),
-          
-          // === ANDROID SETTINGS (only on Android) ===
-          if (Platform.isAndroid) ...[
-            _buildSectionHeader(AppLocalizations.of(context)!.sectionAndroid),
-            const SizedBox(height: 8),
-            
-            SwitchListTile(
-              title: Text(AppLocalizations.of(context)!.startOnBoot),
-              subtitle: Text(AppLocalizations.of(context)!.startOnBootSubtitle),
-              secondary: const Icon(Icons.power_settings_new),
-              value: _autostartOnBoot,
-              onChanged: (value) {
-                setState(() => _autostartOnBoot = value);
-              },
-            ),
-            
-            const SizedBox(height: 8),
-            
-            SwitchListTile(
-              title: Text(AppLocalizations.of(context)!.keepAppRunning),
-              subtitle: Text(AppLocalizations.of(context)!.keepAppRunningSubtitle),
-              secondary: const Icon(Icons.memory),
-              value: _keepAliveEnabled,
-              onChanged: (value) async {
-                if (value) {
-                  // Show explanation dialog before enabling
-                  final confirmed = await _showKeepAliveExplanation();
-                  if (!confirmed) return;
-                  
-                  // Check if notification permission is needed
-                  if (await KeepAliveService.shouldRequestNotificationPermission()) {
-                    final permissionGranted = await _requestNotificationPermission();
-                    if (!permissionGranted) {
-                      if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(AppLocalizations.of(context)!.notificationPermissionRequired),
-                            duration: Duration(seconds: 4),
-                          ),
-                        );
-                      }
-                      return;
-                    }
-                  }
-                }
-                setState(() => _keepAliveEnabled = value);
-              },
-            ),
-
-            const SizedBox(height: 8),
-            _buildAutoUpdateSection(),
-
-            const SizedBox(height: 24),
-            const Divider(),
-            const SizedBox(height: 16),
-          ],
-          
-          // === ABOUT ===
-          ListTile(
-            leading: const Icon(Icons.info_outline),
-            title: Text(AppLocalizations.of(context)!.about),
-            subtitle: Text(
-              AppLocalizations.of(context)!.aboutSubtitle(
-                _appVersion.isEmpty ? '...' : _appVersion,
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: foreground),
               ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () => _openPage(page),
+                  style: TextButton.styleFrom(foregroundColor: foreground),
+                  child: Text(AppLocalizations.of(context)!.details),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // === SECTION PAGES ===
+
+  List<Widget> _slideshowItems() {
+    return [
+      // Slide Duration
+      _buildSliderSetting(
+        icon: Icons.timer,
+        title: AppLocalizations.of(context)!.slideDuration,
+        value: _slideDurationMinutes.toDouble(),
+        min: 1,
+        max: 15,
+        divisions: 14,
+        unit: AppLocalizations.of(context)!.unitMinutes,
+        onChanged: (value) {
+          setState(() => _slideDurationMinutes = value.round());
+        },
+      ),
+
+      const SizedBox(height: 16),
+
+      // Transition Duration (0.5 - 5 seconds, 0.5s steps)
+      _buildSliderSetting(
+        icon: Icons.blur_on,
+        title: AppLocalizations.of(context)!.transitionDuration,
+        value: _transitionDurationSeconds,
+        min: 0.5,
+        max: 5.0,
+        divisions: 9,  // 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0
+        unit: AppLocalizations.of(context)!.unitSeconds,
+        formatValue: (v) => v.toStringAsFixed(1),
+        onChanged: (value) {
+          setState(() => _transitionDurationSeconds = value);
+        },
+      ),
+
+      const SizedBox(height: 16),
+
+      _buildPhotoLayoutSelector(),
+
+      const SizedBox(height: 8),
+
+      SwitchListTile(
+        title: Text(AppLocalizations.of(context)!.blurBorders),
+        subtitle: Text(AppLocalizations.of(context)!.blurBordersSubtitle),
+        secondary: const Icon(Icons.blur_linear),
+        value: _blurBorders,
+        onChanged: (value) {
+          setState(() => _blurBorders = value);
+        },
+      ),
+
+      const SizedBox(height: 16),
+
+      // Screen Orientation
+      _buildScreenOrientationSelector(),
+    ];
+  }
+
+  List<Widget> _clockItems() {
+    return [
+      SwitchListTile(
+        title: Text(AppLocalizations.of(context)!.showClock),
+        subtitle: Text(AppLocalizations.of(context)!.showClockSubtitle),
+        secondary: const Icon(Icons.access_time),
+        value: _showClock,
+        onChanged: (value) {
+          setState(() => _showClock = value);
+        },
+      ),
+
+      if (_showClock) ...[
+        const SizedBox(height: 8),
+        _buildClockSizeSelector(),
+        const SizedBox(height: 8),
+        _buildClockPositionSelector(),
+      ],
+    ];
+  }
+
+  List<Widget> _photoInfoItems() {
+    return [
+      SwitchListTile(
+        title: Text(AppLocalizations.of(context)!.showPhotoInfo),
+        subtitle: Text(AppLocalizations.of(context)!.showPhotoInfoSubtitle),
+        secondary: const Icon(Icons.info_outline),
+        value: _showPhotoInfo,
+        onChanged: (value) {
+          setState(() => _showPhotoInfo = value);
+        },
+      ),
+
+      if (_showPhotoInfo) ...[
+        const SizedBox(height: 8),
+        _buildDateFormatSelector(),
+        SwitchListTile(
+          title: Text(AppLocalizations.of(context)!.dateFallbackToFile),
+          subtitle: Text(AppLocalizations.of(context)!.dateFallbackToFileSubtitle),
+          secondary: const Icon(Icons.insert_drive_file_outlined),
+          value: _photoDateFallbackToFile,
+          onChanged: (value) {
+            setState(() => _photoDateFallbackToFile = value);
+          },
+        ),
+      ],
+
+      SwitchListTile(
+        title: Text(AppLocalizations.of(context)!.showCaption),
+        subtitle: Text(AppLocalizations.of(context)!.showCaptionSubtitle),
+        secondary: const Icon(Icons.short_text),
+        value: _showCaption,
+        onChanged: (value) {
+          setState(() => _showCaption = value);
+        },
+      ),
+
+      if (_showPhotoInfo || _showCaption) ...[
+        const SizedBox(height: 8),
+        _buildPhotoInfoPositionSelector(),
+        const SizedBox(height: 8),
+        _buildPhotoInfoSizeSelector(),
+        const SizedBox(height: 16),
+        _buildOverlayFontSelector(),
+      ],
+
+      if (_showPhotoInfo) ...[
+        const SizedBox(height: 16),
+        SwitchListTile(
+          title: Text(AppLocalizations.of(context)!.resolveLocationNames),
+          subtitle: Text(AppLocalizations.of(context)!.resolveLocationNamesSubtitle),
+          secondary: const Icon(Icons.location_on),
+          value: _geocodingEnabled,
+          onChanged: (value) {
+            setState(() => _geocodingEnabled = value);
+          },
+        ),
+        if (_geocodingEnabled)
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: Text(
+              AppLocalizations.of(context)!.nominatimHint,
+              style: TextStyle(fontSize: 12, color: Colors.grey),
             ),
-            onTap: () {
-              showAboutDialog(
-                context: context,
-                applicationName: 'Open Photo Frame',
-                applicationVersion: _appVersion.isEmpty ? '...' : _appVersion,
-                applicationLegalese: '© 2026 Michael Wyraz',
-              );
-            },
+          ),
+      ],
+    ];
+  }
+
+  List<Widget> _photoSourceItems() {
+    return [
+      // Sync Type Selection (includes inline folder selector for local_folder)
+      _buildSyncTypeSelector(),
+
+      // Nextcloud URL (only visible if nextcloud selected)
+      if (_syncType == 'nextcloud_link') ...[
+        const SizedBox(height: 16),
+        _buildNextcloudSettings(),
+      ],
+
+      // Sync options (only visible if sync enabled - i.e. Nextcloud)
+      if (_syncType == 'nextcloud_link') ...[
+        const SizedBox(height: 16),
+
+        // Sync Interval Slider
+        _buildSyncIntervalSlider(),
+
+        const SizedBox(height: 8),
+
+        // Delete orphaned files checkbox
+            SwitchListTile(
+          title: Text(AppLocalizations.of(context)!.deleteOrphanedFiles),
+          subtitle: Text(AppLocalizations.of(context)!.deleteOrphanedFilesSubtitle),
+              secondary: const Icon(Icons.delete_sweep),
+          value: _deleteOrphanedFiles,
+          onChanged: (value) {
+                setState(() => _deleteOrphanedFiles = value);
+          },
+        ),
+
+        const SizedBox(height: 16),
+        _buildSyncNowButton(),
+
+        const SizedBox(height: 8),
+        _buildLastSyncInfo(),
+      ],
+    ];
+  }
+
+  List<Widget> _scheduleItems() {
+    return [
+      SwitchListTile(
+        title: Text(AppLocalizations.of(context)!.dayNightSchedule),
+        subtitle: Text(AppLocalizations.of(context)!.dayNightScheduleSubtitle),
+        secondary: const Icon(Icons.nightlight_round),
+        value: _scheduleEnabled,
+        onChanged: (value) {
+          setState(() => _scheduleEnabled = value);
+        },
+      ),
+
+      if (_scheduleEnabled) ..._buildScheduleSettings(),
+    ];
+  }
+
+  List<Widget> _androidItems() {
+    return [
+      SwitchListTile(
+        title: Text(AppLocalizations.of(context)!.startOnBoot),
+        subtitle: Text(AppLocalizations.of(context)!.startOnBootSubtitle),
+        secondary: const Icon(Icons.power_settings_new),
+        value: _autostartOnBoot,
+        onChanged: (value) {
+          setState(() => _autostartOnBoot = value);
+        },
+      ),
+
+      const SizedBox(height: 8),
+
+      SwitchListTile(
+        title: Text(AppLocalizations.of(context)!.keepAppRunning),
+        subtitle: Text(AppLocalizations.of(context)!.keepAppRunningSubtitle),
+        secondary: const Icon(Icons.memory),
+        value: _keepAliveEnabled,
+        onChanged: (value) async {
+          if (value) {
+            // Show explanation dialog before enabling
+            final confirmed = await _showKeepAliveExplanation();
+            if (!confirmed) return;
+
+            // Check if notification permission is needed
+            if (await KeepAliveService.shouldRequestNotificationPermission()) {
+              final permissionGranted = await _requestNotificationPermission();
+              if (!permissionGranted) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(AppLocalizations.of(context)!.notificationPermissionRequired),
+                      duration: Duration(seconds: 4),
+                    ),
+                  );
+                }
+                return;
+              }
+            }
+          }
+          setState(() => _keepAliveEnabled = value);
+        },
+      ),
+
+      const SizedBox(height: 8),
+      _buildAutoUpdateSection(),
+
+      const SizedBox(height: 24),
+      _buildOtherAppsSection(),
+    ];
+  }
+
+  // === OTHER APPS (Android page) ===
+
+  Future<void> _loadOtherApps() async {
+    final targets = [
+      AppLauncherService.tailscale,
+      AppLauncherService.syncthingFork,
+      AppLauncherService.syncthing,
+      AppLauncherService.androidSettings,
+    ];
+    final found = <String, bool>{};
+    for (final t in targets) {
+      found[t] = await AppLauncherService.isAvailable(t);
+    }
+    if (mounted) setState(() => _otherApps = found);
+  }
+
+  Future<void> _openOtherApp(String target) async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        icon: const Icon(Icons.warning_amber_rounded),
+        title: Text(l10n.leaveAppTitle),
+        content: Text(l10n.otherAppsWarning),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.openApp),
           ),
         ],
       ),
     );
+    if (go != true || !mounted) return;
+    // Keep what was changed here before leaving the app.
+    await _saveSettings();
+    final ok = await AppLauncherService.open(target);
+    if (!ok) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.openAppFailed)));
+    }
   }
-  
+
+  Widget _buildOtherAppsSection() {
+    final l10n = AppLocalizations.of(context)!;
+    final syncthing = _otherApps[AppLauncherService.syncthingFork] == true
+        ? AppLauncherService.syncthingFork
+        : (_otherApps[AppLauncherService.syncthing] == true
+            ? AppLauncherService.syncthing
+            : null);
+    final buttons = <Widget>[
+      if (_otherApps[AppLauncherService.tailscale] == true)
+        OutlinedButton.icon(
+          onPressed: () => _openOtherApp(AppLauncherService.tailscale),
+          icon: const Icon(Icons.vpn_lock),
+          label: Text(l10n.openTailscale),
+        ),
+      if (syncthing != null)
+        OutlinedButton.icon(
+          onPressed: () => _openOtherApp(syncthing),
+          icon: const Icon(Icons.sync),
+          label: Text(l10n.openSyncthing),
+        ),
+      if (_otherApps[AppLauncherService.androidSettings] == true)
+        OutlinedButton.icon(
+          onPressed: () => _openOtherApp(AppLauncherService.androidSettings),
+          icon: const Icon(Icons.settings),
+          label: Text(l10n.openAndroidSettings),
+        ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildSectionHeader(l10n.otherApps),
+        const SizedBox(height: 8),
+        Card(
+          color: Theme.of(context).colorScheme.errorContainer,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.warning_amber_rounded,
+                  color: Theme.of(context).colorScheme.onErrorContainer,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    l10n.otherAppsWarning,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onErrorContainer,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Wrap(spacing: 12, runSpacing: 8, children: buttons),
+      ],
+    );
+  }
+
+  Widget _buildOverlayFontSelector() {
+    final l10n = AppLocalizations.of(context)!;
+    final labels = {
+      'default': l10n.fontDefault,
+      'script': l10n.fontScript,
+      'serif': l10n.fontSerif,
+      'handwritten': l10n.fontHandwritten,
+      'rounded': l10n.fontRounded,
+    };
+    TextStyle styleFor(String key) {
+      final font = OverlayFont.byKey(key);
+      return TextStyle(
+        fontFamily: font.family,
+        fontVariations: font.variations,
+        fontSize: 16 * font.scale,
+      );
+    }
+    final current = labels.containsKey(_metadataFont) ? _metadataFont : 'default';
+    return ListTile(
+      leading: const Icon(Icons.font_download),
+      title: Text(l10n.overlayFont),
+      subtitle: Text(labels[current]!, style: styleFor(current)),
+      trailing: DropdownButton<String>(
+        value: current,
+        underline: const SizedBox(),
+        items: labels.entries
+            .map((e) => DropdownMenuItem(
+                  value: e.key,
+                  child: Text(e.value, style: styleFor(e.key)),
+                ))
+            .toList(),
+        onChanged: (value) {
+          if (value != null) setState(() => _metadataFont = value);
+        },
+      ),
+    );
+  }
+
   Widget _buildAutoUpdateSection() {
     final l10n = AppLocalizations.of(context)!;
     final hintColor = Theme.of(context).colorScheme.onSurfaceVariant;

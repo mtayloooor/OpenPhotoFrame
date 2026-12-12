@@ -516,6 +516,23 @@ class JsonConfigService extends ConfigProvider {
     _config['use_script_font_for_metadata'] = value;
   }
 
+  static const metadataFonts = ['default', 'script', 'serif', 'handwritten', 'rounded'];
+
+  @override
+  String get metadataFont {
+    final value = _config['metadata_font'];
+    if (value is String && metadataFonts.contains(value)) return value;
+    return useScriptFontForMetadata ? 'script' : 'default';
+  }
+
+  @override
+  set metadataFont(String value) {
+    final font = metadataFonts.contains(value) ? value : 'default';
+    _config['metadata_font'] = font;
+    // Keep the old switch in step, for older versions of the app.
+    _config['use_script_font_for_metadata'] = font == 'script';
+  }
+
   static const photoDateFormats = ['full', 'weekday', 'monthYear', 'year', 'numeric', 'relative'];
 
   @override

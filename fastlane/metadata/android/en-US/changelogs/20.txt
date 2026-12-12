@@ -1,0 +1,5 @@
+Improvements:
+• Settings has quick settings at the top: four large tiles for the photo layout, photo info, the clock and turning off at night, each with a Details button
+• Each settings section now opens on its own page
+• More fonts for the photo info and captions: serif (Playfair Display), handwriting (Caveat) and rounded (Quicksand)
+• The Android page can open Tailscale, Syncthing and Android's Settings
