@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../models/overlay_text_style.dart';
 
 abstract class ConfigProvider extends ChangeNotifier {
   Future<void> load();
@@ -122,6 +123,13 @@ abstract class ConfigProvider extends ChangeNotifier {
 
   bool get showCaption; // Show a caption from <photo name>.txt next to the photo
   set showCaption(bool value);
+
+  // Size, bold, italic and underline for each overlay line. Without a stored
+  // style the size falls back to photoInfoSize.
+  OverlayTextStyle get captionTextStyle;
+  set captionTextStyle(OverlayTextStyle value);
+  OverlayTextStyle get dateTextStyle; // The date and place lines
+  set dateTextStyle(OverlayTextStyle value);
   
   // Geocoding settings
   bool get geocodingEnabled; // Enable reverse geocoding for GPS coordinates

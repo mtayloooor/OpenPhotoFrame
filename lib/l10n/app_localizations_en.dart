@@ -377,7 +377,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Important: Screen lock (PIN/Pattern/Password) must be disabled for automatic wake-up to work. Go to Settings → Security → Screen lock → None.';
 
   @override
-  String get deviceAdminActive => 'Device Admin Active';
+  String get deviceAdminActive => 'Device Admin is on';
 
   @override
   String get deviceAdminUninstallWarning =>
@@ -702,4 +702,49 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get openAppFailed => 'Could not open the app';
+
+  @override
+  String get deviceAdminActiveInfo => 'It lets the screen switch fully off at night.';
+
+  @override
+  String get captionText => 'Caption';
+
+  @override
+  String get dateText => 'Date and place';
+
+  @override
+  String get preview => 'Preview';
+
+  @override
+  String get previewPlace => 'Melbourne';
+
+  @override
+  String get previewCaption => 'Christmas at the beach';
+
+  @override
+  String get previewNothing => 'Nothing is shown';
+
+  @override
+  String get sizeXSmall => 'XS';
+
+  @override
+  String get sizeSmall => 'S';
+
+  @override
+  String get sizeMedium => 'M';
+
+  @override
+  String get sizeLarge => 'L';
+
+  @override
+  String get sizeXLarge => 'XL';
+
+  @override
+  String get textBold => 'Bold';
+
+  @override
+  String get textItalic => 'Italic';
+
+  @override
+  String get textUnderline => 'Underline';
 }

@@ -178,7 +178,7 @@
   "deviceAdminEnabled": "Geräte-Admin aktiviert - Bildschirm wird komplett ausgeschaltet",
   "screenLockWarning": "Wichtig: Die Bildschirmsperre (PIN/Muster/Passwort) muss deaktiviert sein, damit das automatische Aufwachen funktioniert. Gehe zu Einstellungen → Sicherheit → Bildschirmsperre → Keine.",
   
-  "deviceAdminActive": "Geräte-Admin aktiv",
+  "deviceAdminActive": "Geräte-Admin ist an",
   "deviceAdminUninstallWarning": "Um diese App zu deinstallieren, muss zuerst die Geräte-Admin-Berechtigung in den Android-Einstellungen deaktiviert werden.",
   "openDeviceAdminSettings": "Geräte-Admin-Einstellungen öffnen",
   
@@ -293,5 +293,20 @@
   "openAndroidSettings": "Android-Einstellungen öffnen",
   "leaveAppTitle": "Bilderrahmen verlassen?",
   "openApp": "Öffnen",
-  "openAppFailed": "Die App konnte nicht geöffnet werden"
+  "openAppFailed": "Die App konnte nicht geöffnet werden",
+  "deviceAdminActiveInfo": "Damit kann sich der Bildschirm nachts ganz ausschalten.",
+  "captionText": "Bildunterschrift",
+  "dateText": "Datum und Ort",
+  "preview": "Vorschau",
+  "previewPlace": "Melbourne",
+  "previewCaption": "Weihnachten am Strand",
+  "previewNothing": "Es wird nichts angezeigt",
+  "sizeXSmall": "XS",
+  "sizeSmall": "S",
+  "sizeMedium": "M",
+  "sizeLarge": "L",
+  "sizeXLarge": "XL",
+  "textBold": "Fett",
+  "textItalic": "Kursiv",
+  "textUnderline": "Unterstrichen"
 }

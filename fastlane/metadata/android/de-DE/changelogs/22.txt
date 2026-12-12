@@ -1,0 +1,7 @@
+Neu:
+• Die Seite Foto-Infos zeigt eine Live-Vorschau der Einblendung
+• Größe (XS bis XL), fett, kursiv und unterstrichen für Bildunterschrift und Datum, jeweils einzeln
+Korrekturen:
+• Einstellungen werden sofort gespeichert, der Rahmen zeigt also immer, was in den Einstellungen steht
+• Eingeschaltete Bildunterschriften erscheinen sofort auf dem aktuellen Foto
+• Der Hinweis zum Geräte-Admin steht jetzt auf der Android-Seite und sieht nicht mehr wie eine Warnung aus

@@ -1,6 +1,8 @@
 import 'dart:io' show Platform;
+import 'dart:ui' show FontVariation;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../../domain/models/overlay_text_style.dart';
 import '../../domain/models/photo_entry.dart';
 import '../../l10n/app_localizations.dart';
 import 'overlay_fonts.dart';
@@ -13,7 +15,8 @@ class PhotoInfoOverlay extends StatelessWidget {
   final String dateFormat; // See ConfigProvider.photoDateFormat
   final bool dateFallbackToFile; // Use the file date when there is no EXIF date
   final String position; // 'bottomRight', 'bottomLeft', 'topRight', 'topLeft'
-  final String size; // 'small', 'medium', 'large'
+  final OverlayTextStyle captionStyle;
+  final OverlayTextStyle dateStyle; // The date and place lines
   final String? locationName; // Resolved location name from geocoding
   final String font; // A key of OverlayFont.all, e.g. 'script'
 
@@ -25,56 +28,20 @@ class PhotoInfoOverlay extends StatelessWidget {
     this.caption,
     this.dateFormat = 'full',
     this.dateFallbackToFile = false,
-    this.size = 'small',
+    this.captionStyle = const OverlayTextStyle(),
+    this.dateStyle = const OverlayTextStyle(),
     this.locationName,
     this.font = 'default',
   });
 
-  Alignment get _alignment {
-    switch (position) {
-      case 'bottomLeft':
-        return Alignment.bottomLeft;
-      case 'topRight':
-        return Alignment.topRight;
-      case 'topLeft':
-        return Alignment.topLeft;
-      case 'bottomRight':
-      default:
-        return Alignment.bottomRight;
-    }
-  }
-
-  EdgeInsets get _padding {
-    const base = 24.0;
-    switch (position) {
-      case 'bottomLeft':
-        return const EdgeInsets.only(left: base, bottom: base);
-      case 'topRight':
-        return const EdgeInsets.only(right: base, top: base);
-      case 'topLeft':
-        return const EdgeInsets.only(left: base, top: base);
-      case 'bottomRight':
-      default:
-        return const EdgeInsets.only(right: base, bottom: base);
-    }
-  }
-
-  CrossAxisAlignment get _crossAxisAlignment {
-    switch (position) {
-      case 'bottomLeft':
-      case 'topLeft':
-        return CrossAxisAlignment.start;
-      case 'bottomRight':
-      case 'topRight':
-      default:
-        return CrossAxisAlignment.end;
-    }
-  }
-
   /// Formats the date in the chosen style. The order of day/month/year comes
   /// from the app's language (e.g. "25 December 2024" in English), month and
   /// day names from the platform locale.
-  String _formatDate(BuildContext context, DateTime date) {
+  String _formatDate(BuildContext context, DateTime date) =>
+      formatDate(context, date, dateFormat);
+
+  /// Also used by the settings preview.
+  static String formatDate(BuildContext context, DateTime date, String dateFormat) {
     final l10n = AppLocalizations.of(context)!;
     // Get platform locale (e.g. "de_DE.UTF-8" on Linux)
     final platformLocale = Platform.localeName;
@@ -121,11 +88,7 @@ class PhotoInfoOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Build info lines
     final List<String> infoLines = [];
-
-    // Caption first, above the date
-    final hasCaption = caption != null && caption!.isNotEmpty;
 
     if (showDateAndPlace) {
       // Capture date from EXIF; the file date only if that fallback is on
@@ -140,12 +103,79 @@ class PhotoInfoOverlay extends StatelessWidget {
         infoLines.add(locationName!);
       }
     }
-    
+
+    return OverlayTextBlock(
+      caption: caption,
+      infoLines: infoLines,
+      position: position,
+      font: font,
+      captionStyle: captionStyle,
+      dateStyle: dateStyle,
+    );
+  }
+}
+
+/// The overlay's text, placed in a corner of the screen: the caption first,
+/// then the date and place lines. Used by the slideshow and the settings
+/// preview, so the preview looks exactly like the frame.
+class OverlayTextBlock extends StatelessWidget {
+  final String? caption;
+  final List<String> infoLines;
+  final String position; // 'bottomRight', 'bottomLeft', 'topRight', 'topLeft'
+  final String font; // A key of OverlayFont.all
+  final OverlayTextStyle captionStyle;
+  final OverlayTextStyle dateStyle;
+
+  const OverlayTextBlock({
+    super.key,
+    required this.caption,
+    required this.infoLines,
+    required this.position,
+    required this.font,
+    required this.captionStyle,
+    required this.dateStyle,
+  });
+
+  Alignment get _alignment {
+    switch (position) {
+      case 'bottomLeft':
+        return Alignment.bottomLeft;
+      case 'topRight':
+        return Alignment.topRight;
+      case 'topLeft':
+        return Alignment.topLeft;
+      case 'bottomRight':
+      default:
+        return Alignment.bottomRight;
+    }
+  }
+
+  EdgeInsets get _padding {
+    const base = 24.0;
+    switch (position) {
+      case 'bottomLeft':
+        return const EdgeInsets.only(left: base, bottom: base);
+      case 'topRight':
+        return const EdgeInsets.only(right: base, top: base);
+      case 'topLeft':
+        return const EdgeInsets.only(left: base, top: base);
+      case 'bottomRight':
+      default:
+        return const EdgeInsets.only(right: base, bottom: base);
+    }
+  }
+
+  bool get _leftAligned => position == 'bottomLeft' || position == 'topLeft';
+
+  @override
+  Widget build(BuildContext context) {
+    final hasCaption = caption != null && caption!.isNotEmpty;
     if (infoLines.isEmpty && !hasCaption) {
       return const SizedBox.shrink();
     }
 
     final maxWidth = MediaQuery.of(context).size.width * 0.6;
+    final textAlign = _leftAligned ? TextAlign.left : TextAlign.right;
 
     return Align(
       alignment: _alignment,
@@ -153,73 +183,61 @@ class PhotoInfoOverlay extends StatelessWidget {
         padding: _padding,
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: _crossAxisAlignment,
+          crossAxisAlignment:
+              _leftAligned ? CrossAxisAlignment.start : CrossAxisAlignment.end,
           children: [
-            if (hasCaption) _buildCaption(caption!, maxWidth),
-            ...infoLines.map((line) => _buildTextLine(line)),
+            // A caption wraps to at most 4 lines within 60% of the screen width.
+            if (hasCaption)
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxWidth),
+                child: Text(
+                  caption!,
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: textAlign,
+                  style: textStyle(font, captionStyle),
+                ),
+              ),
+            ...infoLines.map((line) => Text(line, style: textStyle(font, dateStyle))),
           ],
         ),
       ),
     );
   }
 
-  double get _fontSize {
-    final scale = OverlayFont.byKey(font).scale;
-    switch (size) {
-      case 'large':
-        return 48 * scale;
-      case 'medium':
-        return 39 * scale;
-      case 'small':
-      default:
-        return 30 * scale;
+  /// White text with a soft shadow, in the chosen font and style.
+  static TextStyle textStyle(String fontKey, OverlayTextStyle style) {
+    final font = OverlayFont.byKey(fontKey);
+    // The variable fonts take their weight from the 'wght' axis.
+    List<FontVariation>? variations = font.variations;
+    if (style.bold && variations != null) {
+      variations = [
+        for (final v in variations)
+          if (v.axis == 'wght') const FontVariation('wght', 700) else v,
+      ];
     }
-  }
-
-  TextAlign get _textAlign =>
-      _crossAxisAlignment == CrossAxisAlignment.start ? TextAlign.left : TextAlign.right;
-
-  /// A caption wraps to at most 4 lines within 60% of the screen width.
-  Widget _buildCaption(String text, double maxWidth) {
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: maxWidth),
-      child: Text(
-        text,
-        maxLines: 4,
-        overflow: TextOverflow.ellipsis,
-        textAlign: _textAlign,
-        style: _textStyle,
-      ),
-    );
-  }
-
-  Widget _buildTextLine(String text) {
-    return Text(
-      text,
-      style: _textStyle,
-    );
-  }
-
-  TextStyle get _textStyle {
     return TextStyle(
-        fontFamily: OverlayFont.byKey(font).family,
-        fontVariations: OverlayFont.byKey(font).variations,
-        fontSize: _fontSize,
-        fontWeight: FontWeight.w400,
-        color: Colors.white,
-        shadows: const [
-          // Shadow for readability on any background
-          Shadow(
-            offset: Offset(1, 1),
-            blurRadius: 4,
-            color: Colors.black54,
-          ),
-          Shadow(
-            offset: Offset(-1, -1),
-            blurRadius: 4,
-            color: Colors.black26,
-          ),
-        ],
+      fontFamily: font.family,
+      fontVariations: variations,
+      fontSize: style.fontSize * font.scale,
+      fontWeight: style.bold ? FontWeight.w700 : FontWeight.w400,
+      fontStyle: style.italic ? FontStyle.italic : FontStyle.normal,
+      decoration: style.underline ? TextDecoration.underline : TextDecoration.none,
+      decorationColor: Colors.white,
+      color: Colors.white,
+      shadows: const [
+        // Shadow for readability on any background
+        Shadow(
+          offset: Offset(1, 1),
+          blurRadius: 4,
+          color: Colors.black54,
+        ),
+        Shadow(
+          offset: Offset(-1, -1),
+          blurRadius: 4,
+          color: Colors.black26,
+        ),
+      ],
     );
   }
 }

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../domain/interfaces/config_provider.dart';
+import '../../domain/models/overlay_text_style.dart';
 
 enum ConfigLoadState {
   clean,
@@ -560,6 +561,28 @@ class JsonConfigService extends ConfigProvider {
   @override
   set showCaption(bool value) {
     _config['show_caption'] = value;
+  }
+
+  @override
+  OverlayTextStyle get captionTextStyle =>
+      OverlayTextStyle.fromMap(_config['caption_text_style'], fallbackSize: photoInfoSize);
+
+  @override
+  set captionTextStyle(OverlayTextStyle value) {
+    _config['caption_text_style'] = value.toMap();
+  }
+
+  @override
+  OverlayTextStyle get dateTextStyle =>
+      OverlayTextStyle.fromMap(_config['date_text_style'], fallbackSize: photoInfoSize);
+
+  @override
+  set dateTextStyle(OverlayTextStyle value) {
+    _config['date_text_style'] = value.toMap();
+    // Keep the old single size in step, for older versions of the app.
+    if (const ['small', 'medium', 'large'].contains(value.size)) {
+      _config['photo_info_size'] = value.size;
+    }
   }
   
   // Geocoding settings

@@ -381,7 +381,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Wichtig: Die Bildschirmsperre (PIN/Muster/Passwort) muss deaktiviert sein, damit das automatische Aufwachen funktioniert. Gehe zu Einstellungen → Sicherheit → Bildschirmsperre → Keine.';
 
   @override
-  String get deviceAdminActive => 'Geräte-Admin aktiv';
+  String get deviceAdminActive => 'Geräte-Admin ist an';
 
   @override
   String get deviceAdminUninstallWarning =>
@@ -708,4 +708,49 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get openAppFailed => 'Die App konnte nicht geöffnet werden';
+
+  @override
+  String get deviceAdminActiveInfo => 'Damit kann sich der Bildschirm nachts ganz ausschalten.';
+
+  @override
+  String get captionText => 'Bildunterschrift';
+
+  @override
+  String get dateText => 'Datum und Ort';
+
+  @override
+  String get preview => 'Vorschau';
+
+  @override
+  String get previewPlace => 'Melbourne';
+
+  @override
+  String get previewCaption => 'Weihnachten am Strand';
+
+  @override
+  String get previewNothing => 'Es wird nichts angezeigt';
+
+  @override
+  String get sizeXSmall => 'XS';
+
+  @override
+  String get sizeSmall => 'S';
+
+  @override
+  String get sizeMedium => 'M';
+
+  @override
+  String get sizeLarge => 'L';
+
+  @override
+  String get sizeXLarge => 'XL';
+
+  @override
+  String get textBold => 'Fett';
+
+  @override
+  String get textItalic => 'Kursiv';
+
+  @override
+  String get textUnderline => 'Unterstrichen';
 }

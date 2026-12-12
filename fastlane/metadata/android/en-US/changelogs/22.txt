@@ -1,0 +1,7 @@
+New:
+• The Photo info page shows a live preview of the overlay
+• Size (XS to XL), bold, italic and underline for the caption and the date, each on its own
+Fixes:
+• Settings are saved as they change, so the frame always matches what Settings shows (even if the app restarts or updates while Settings is open)
+• Captions switched on show on the current photo straight away
+• The Device Admin note moved to the Android page and no longer looks like a warning

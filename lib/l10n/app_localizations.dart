@@ -737,7 +737,7 @@ abstract class AppLocalizations {
   /// No description provided for @deviceAdminActive.
   ///
   /// In en, this message translates to:
-  /// **'Device Admin Active'**
+  /// **'Device Admin is on'**
   String get deviceAdminActive;
 
   /// No description provided for @deviceAdminUninstallWarning.
@@ -1303,6 +1303,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not open the app'**
   String get openAppFailed;
+
+  /// No description provided for @deviceAdminActiveInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'It lets the screen switch fully off at night.'**
+  String get deviceAdminActiveInfo;
+
+  /// No description provided for @captionText.
+  ///
+  /// In en, this message translates to:
+  /// **'Caption'**
+  String get captionText;
+
+  /// No description provided for @dateText.
+  ///
+  /// In en, this message translates to:
+  /// **'Date and place'**
+  String get dateText;
+
+  /// No description provided for @preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get preview;
+
+  /// No description provided for @previewPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Melbourne'**
+  String get previewPlace;
+
+  /// No description provided for @previewCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Christmas at the beach'**
+  String get previewCaption;
+
+  /// No description provided for @previewNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is shown'**
+  String get previewNothing;
+
+  /// No description provided for @sizeXSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'XS'**
+  String get sizeXSmall;
+
+  /// No description provided for @sizeSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'S'**
+  String get sizeSmall;
+
+  /// No description provided for @sizeMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'M'**
+  String get sizeMedium;
+
+  /// No description provided for @sizeLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'L'**
+  String get sizeLarge;
+
+  /// No description provided for @sizeXLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'XL'**
+  String get sizeXLarge;
+
+  /// No description provided for @textBold.
+  ///
+  /// In en, this message translates to:
+  /// **'Bold'**
+  String get textBold;
+
+  /// No description provided for @textItalic.
+  ///
+  /// In en, this message translates to:
+  /// **'Italic'**
+  String get textItalic;
+
+  /// No description provided for @textUnderline.
+  ///
+  /// In en, this message translates to:
+  /// **'Underline'**
+  String get textUnderline;
 }
 
 class _AppLocalizationsDelegate

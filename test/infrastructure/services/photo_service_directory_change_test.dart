@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_photo_frame/domain/interfaces/config_provider.dart';
+import 'package:open_photo_frame/domain/models/overlay_text_style.dart';
 import 'package:open_photo_frame/domain/interfaces/metadata_provider.dart';
 import 'package:open_photo_frame/domain/interfaces/playlist_strategy.dart';
 import 'package:open_photo_frame/domain/interfaces/storage_provider.dart';
@@ -171,6 +172,15 @@ class MockConfigProvider extends ChangeNotifier implements ConfigProvider {
   String get metadataFont => 'default';
   @override
   set metadataFont(String value) {}
+
+  @override
+  OverlayTextStyle get captionTextStyle => const OverlayTextStyle();
+  @override
+  set captionTextStyle(OverlayTextStyle value) {}
+  @override
+  OverlayTextStyle get dateTextStyle => const OverlayTextStyle();
+  @override
+  set dateTextStyle(OverlayTextStyle value) {}
 
   @override
   String get photoFit => 'fit';

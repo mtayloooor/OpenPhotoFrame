@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,6 +9,7 @@ import '../../l10n/app_localizations.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:photo_manager/photo_manager.dart';
 import '../../domain/interfaces/config_provider.dart';
+import '../../domain/models/overlay_text_style.dart';
 import '../../domain/interfaces/photo_repository.dart';
 import '../../domain/interfaces/storage_provider.dart';
 import '../../domain/interfaces/sync_provider.dart';
@@ -22,6 +24,7 @@ import '../../infrastructure/services/native_screen_control_service.dart';
 import '../../infrastructure/services/keep_alive_service.dart';
 import '../../infrastructure/services/app_launcher_service.dart';
 import '../widgets/overlay_fonts.dart';
+import '../widgets/photo_info_overlay.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 const PermissionRequestOption _devicePhotoPermissionRequest =
@@ -71,7 +74,8 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
   // Photo info settings
   late bool _showPhotoInfo;
   late String _photoInfoPosition;
-  late String _photoInfoSize;
+  late OverlayTextStyle _captionTextStyle;
+  late OverlayTextStyle _dateTextStyle;
   late bool _geocodingEnabled;
   late String _metadataFont;
   late String _photoDateFormat;
@@ -122,6 +126,12 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
   // Track original values to detect changes
   late String _originalSyncType;
   late WebDavSourceConfig _originalWebDavSourceConfig;
+
+  // Changes are saved as they're made (see setState below), so what the
+  // frame shows always matches what Settings shows, even if the app is
+  // closed, updated or restarted while Settings is open.
+  Timer? _autoSaveTimer;
+  bool _autoSaveReady = false;
   
   @override
   void initState() {
@@ -167,7 +177,8 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     // Photo info settings
     _showPhotoInfo = config.showPhotoInfo;
     _photoInfoPosition = config.photoInfoPosition;
-    _photoInfoSize = config.photoInfoSize;
+    _captionTextStyle = config.captionTextStyle;
+    _dateTextStyle = config.dateTextStyle;
     _geocodingEnabled = config.geocodingEnabled;
     _metadataFont = config.metadataFont;
     _photoDateFormat = config.photoDateFormat;
@@ -258,6 +269,29 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     // Load default folder path async
     _loadDefaultFolderPath();
     _loadAppVersion();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _autoSaveReady = true);
+  }
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    if (_autoSaveReady) {
+      _autoSaveTimer?.cancel();
+      _autoSaveTimer = Timer(const Duration(milliseconds: 500), _autoSave);
+    }
+  }
+
+  /// Saves the display settings (everything but the photo source and sync,
+  /// which are saved on leaving Settings, so a half-typed address never
+  /// starts a sync).
+  Future<void> _autoSave() async {
+    _autoSaveTimer?.cancel();
+    if (!mounted) return;
+    final config = context.read<ConfigProvider>();
+    _applyDisplaySettings(config);
+    await AutostartService.setEnabled(_autostartOnBoot);
+    await KeepAliveService.setEnabled(_keepAliveEnabled);
+    await config.save();
   }
   
   Future<void> _loadDefaultFolderPath() async {
@@ -298,6 +332,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
   
   @override
   void dispose() {
+    _autoSaveTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _nextcloudUrlController.dispose();
     _webdavUserController.dispose();
@@ -310,6 +345,10 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     // Re-check Device Admin status when app resumes (e.g., after granting permission)
     if (state == AppLifecycleState.resumed) {
       _checkDeviceAdmin();
+    }
+    // Leaving the app (another app, Home, an update): save now.
+    if (state == AppLifecycleState.paused && _autoSaveTimer != null) {
+      _autoSave();
     }
   }
   
@@ -330,10 +369,8 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
         _syncType == 'nextcloud_link' && 
         newNextcloudUrl.isNotEmpty;
     
-    config.slideDurationSeconds = _slideDurationMinutes * 60;
-    config.transitionDurationMs = (_transitionDurationSeconds * 1000).round();
-    config.blurBorders = _blurBorders;
-    config.photoFit = _photoFit;
+    _autoSaveTimer?.cancel();
+    _applyDisplaySettings(config);
     // app_folder and local_folder both use empty activeSourceType (no sync)
     final isLocalMode = _syncType == 'local_folder' || _syncType == 'app_folder';
     config.activeSourceType = isLocalMode ? '' : _syncType;
@@ -346,36 +383,6 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     }
     config.syncIntervalMinutes = _syncIntervalMinutes;
     config.deleteOrphanedFiles = _deleteOrphanedFiles;
-    config.autostartOnBoot = _autostartOnBoot;
-    config.keepAliveEnabled = _keepAliveEnabled;
-    config.autoUpdateEnabled = _autoUpdateEnabled;
-    config.autoUpdateSilent = _autoUpdateSilent;
-    config.showClock = _showClock;
-    config.clockSize = _clockSize;
-    config.clockPosition = _clockPosition;
-    
-    // Photo info settings
-    config.showPhotoInfo = _showPhotoInfo;
-    config.photoInfoPosition = _photoInfoPosition;
-    config.photoInfoSize = _photoInfoSize;
-    config.geocodingEnabled = _geocodingEnabled;
-    config.metadataFont = _metadataFont;
-    config.photoDateFormat = _photoDateFormat;
-    config.photoDateFallbackToFile = _photoDateFallbackToFile;
-    config.showCaption = _showCaption;
-    
-    // Display schedule settings
-    config.scheduleEnabled = _scheduleEnabled;
-    config.dayStartHour = _dayStartTime.hour;
-    config.dayStartMinute = _dayStartTime.minute;
-    config.nightStartHour = _nightStartTime.hour;
-    config.nightStartMinute = _nightStartTime.minute;
-    config.fridaySaturdayNightStartHour = _fridaySaturdayNightStartTime?.hour;
-    config.fridaySaturdayNightStartMinute = _fridaySaturdayNightStartTime?.minute;
-    config.useNativeScreenOff = _useNativeScreenOff;
-    
-    // Screen orientation
-    config.screenOrientation = _screenOrientation;
     
     // Sync autostart setting to SharedPreferences for BootReceiver
     await AutostartService.setEnabled(_autostartOnBoot);
@@ -388,6 +395,8 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     }
     
     await config.save();
+    _originalSyncType = _syncType;
+    _originalWebDavSourceConfig = newWebDavSourceConfig;
     
     // If a new sync source was configured, trigger an immediate sync
     // This runs in the background (fire-and-forget) so the user can continue
@@ -396,6 +405,45 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
       // Don't await - let it run in the background
       photoService.triggerSync();
     }
+  }
+
+  /// Copies every setting except the photo source and sync into the config.
+  void _applyDisplaySettings(ConfigProvider config) {
+    config.slideDurationSeconds = _slideDurationMinutes * 60;
+    config.transitionDurationMs = (_transitionDurationSeconds * 1000).round();
+    config.blurBorders = _blurBorders;
+    config.photoFit = _photoFit;
+    config.autostartOnBoot = _autostartOnBoot;
+    config.keepAliveEnabled = _keepAliveEnabled;
+    config.autoUpdateEnabled = _autoUpdateEnabled;
+    config.autoUpdateSilent = _autoUpdateSilent;
+    config.showClock = _showClock;
+    config.clockSize = _clockSize;
+    config.clockPosition = _clockPosition;
+
+    // Photo info settings
+    config.showPhotoInfo = _showPhotoInfo;
+    config.photoInfoPosition = _photoInfoPosition;
+    config.captionTextStyle = _captionTextStyle;
+    config.dateTextStyle = _dateTextStyle;
+    config.geocodingEnabled = _geocodingEnabled;
+    config.metadataFont = _metadataFont;
+    config.photoDateFormat = _photoDateFormat;
+    config.photoDateFallbackToFile = _photoDateFallbackToFile;
+    config.showCaption = _showCaption;
+
+    // Display schedule settings
+    config.scheduleEnabled = _scheduleEnabled;
+    config.dayStartHour = _dayStartTime.hour;
+    config.dayStartMinute = _dayStartTime.minute;
+    config.nightStartHour = _nightStartTime.hour;
+    config.nightStartMinute = _nightStartTime.minute;
+    config.fridaySaturdayNightStartHour = _fridaySaturdayNightStartTime?.hour;
+    config.fridaySaturdayNightStartMinute = _fridaySaturdayNightStartTime?.minute;
+    config.useNativeScreenOff = _useNativeScreenOff;
+
+    // Screen orientation
+    config.screenOrientation = _screenOrientation;
   }
 
   /// Which settings page is open: null = the main page (quick settings and
@@ -476,11 +524,13 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
             onPressed: _goBack,
           ),
         ),
-        body: ListView(
-          key: PageStorageKey('settings_${page ?? 'main'}'),
-          padding: const EdgeInsets.all(16),
-          children: page == null ? _mainItems() : _pageItems(page),
-        ),
+        body: page == _pagePhotoInfo
+            ? _buildPhotoInfoPage()
+            : ListView(
+                key: PageStorageKey('settings_${page ?? 'main'}'),
+                padding: const EdgeInsets.all(16),
+                children: page == null ? _mainItems() : _pageItems(page),
+              ),
       ),
     );
   }
@@ -490,9 +540,6 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
   List<Widget> _mainItems() {
     final l10n = AppLocalizations.of(context)!;
     return [
-      // === DEVICE ADMIN WARNING ===
-      if (Platform.isAndroid && _deviceAdminEnabled) ..._buildDeviceAdminWarning(),
-
       _buildSectionHeader(l10n.quickSettings),
       const SizedBox(height: 12),
       _buildQuickSettings(),
@@ -585,13 +632,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
   /// Applies a quick-settings change and saves it straight away.
   Future<void> _quickChange(VoidCallback change) async {
     setState(change);
-    final config = context.read<ConfigProvider>();
-    config.photoFit = _photoFit;
-    config.showPhotoInfo = _showPhotoInfo;
-    config.showCaption = _showCaption;
-    config.showClock = _showClock;
-    config.scheduleEnabled = _scheduleEnabled;
-    await config.save();
+    await _autoSave();
   }
 
   void _cycleLayout() {
@@ -842,10 +883,21 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
       if (_showPhotoInfo || _showCaption) ...[
         const SizedBox(height: 8),
         _buildPhotoInfoPositionSelector(),
-        const SizedBox(height: 8),
-        _buildPhotoInfoSizeSelector(),
         const SizedBox(height: 16),
         _buildOverlayFontSelector(),
+        const SizedBox(height: 8),
+        if (_showCaption)
+          _buildTextStyleEditor(
+            AppLocalizations.of(context)!.captionText,
+            _captionTextStyle,
+            (style) => setState(() => _captionTextStyle = style),
+          ),
+        if (_showPhotoInfo)
+          _buildTextStyleEditor(
+            AppLocalizations.of(context)!.dateText,
+            _dateTextStyle,
+            (style) => setState(() => _dateTextStyle = style),
+          ),
       ],
 
       if (_showPhotoInfo) ...[
@@ -929,6 +981,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
 
   List<Widget> _androidItems() {
     return [
+      if (Platform.isAndroid && _deviceAdminEnabled) ..._buildDeviceAdminWarning(),
       SwitchListTile(
         title: Text(AppLocalizations.of(context)!.startOnBoot),
         subtitle: Text(AppLocalizations.of(context)!.startOnBootSubtitle),
@@ -2514,52 +2567,50 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     await NativeScreenControlService.openDeviceAdminSettings();
   }
 
+  /// Device Admin is on: a plain status note (it's what lets the screen
+  /// switch fully off), with how to switch it off before uninstalling.
   List<Widget> _buildDeviceAdminWarning() {
+    final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
     return [
       Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.orange.shade50,
-          border: Border.all(color: Colors.orange.shade300),
-          borderRadius: BorderRadius.circular(8),
+          color: scheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Icon(Icons.info_outline, color: Colors.orange.shade700),
+                Icon(Icons.verified_user_outlined, color: scheme.primary),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    AppLocalizations.of(context)!.deviceAdminActive,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.orange.shade900,
-                    ),
+                    l10n.deviceAdminActive,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 8),
+            Text(l10n.deviceAdminActiveInfo),
+            const SizedBox(height: 4),
             Text(
-              AppLocalizations.of(context)!.deviceAdminUninstallWarning,
-              style: TextStyle(color: Colors.orange.shade900, fontSize: 13),
+              l10n.deviceAdminUninstallWarning,
+              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
             ),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
+            const SizedBox(height: 8),
+            TextButton.icon(
               onPressed: _openDeviceAdminSettings,
               icon: const Icon(Icons.settings, size: 18),
-              label: Text(AppLocalizations.of(context)!.openDeviceAdminSettings),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.orange.shade700,
-                side: BorderSide(color: Colors.orange.shade300),
-              ),
+              label: Text(l10n.openDeviceAdminSettings),
             ),
           ],
         ),
       ),
-      const SizedBox(height: 24),
+      const SizedBox(height: 16),
     ];
   }
   
@@ -2812,25 +2863,169 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     );
   }
 
-  Widget _buildPhotoInfoSizeSelector() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        children: [
-          const Icon(Icons.format_size, size: 20),
-          const SizedBox(width: 12),
-          Text(AppLocalizations.of(context)!.size),
-          const Spacer(),
-          SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(value: 'small', label: Text('S')),
-              ButtonSegment(value: 'medium', label: Text('M')),
-              ButtonSegment(value: 'large', label: Text('L')),
+  /// The Photo info page: the settings, with a live preview of the overlay
+  /// beside them on a wide screen (so it stays in view), else above them.
+  Widget _buildPhotoInfoPage() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= 900) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: ListView(
+                  key: const PageStorageKey('settings_photoInfo'),
+                  padding: const EdgeInsets.all(16),
+                  children: _photoInfoItems(),
+                ),
+              ),
+              SizedBox(
+                width: constraints.maxWidth * 0.42,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(0, 16, 16, 16),
+                  child: _buildOverlayPreview(),
+                ),
+              ),
             ],
-            selected: {_photoInfoSize},
-            onSelectionChanged: (value) {
-              setState(() => _photoInfoSize = value.first);
-            },
+          );
+        }
+        return ListView(
+          key: const PageStorageKey('settings_photoInfo'),
+          padding: const EdgeInsets.all(16),
+          children: [
+            _buildOverlayPreview(),
+            const SizedBox(height: 16),
+            ..._photoInfoItems(),
+          ],
+        );
+      },
+    );
+  }
+
+  /// The overlay as it will look on the frame, on a plain background: the
+  /// whole screen drawn at full size and scaled down, so sizes and places
+  /// match exactly.
+  Widget _buildOverlayPreview() {
+    final l10n = AppLocalizations.of(context)!;
+    final screen = MediaQuery.of(context).size;
+    final lines = <String>[];
+    if (_showPhotoInfo) {
+      lines.add(PhotoInfoOverlay.formatDate(context, DateTime(2021, 12, 25), _photoDateFormat));
+      if (_geocodingEnabled) lines.add(l10n.previewPlace);
+    }
+    final caption = _showCaption ? l10n.previewCaption : null;
+    final empty = lines.isEmpty && caption == null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(l10n.preview, style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: AspectRatio(
+            aspectRatio: screen.width / screen.height,
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF55657A), Color(0xFF1B222C)],
+                ),
+              ),
+              child: FittedBox(
+                fit: BoxFit.contain,
+                child: SizedBox(
+                  width: screen.width,
+                  height: screen.height,
+                  child: empty
+                      ? Center(
+                          child: Text(
+                            l10n.previewNothing,
+                            style: const TextStyle(color: Colors.white70, fontSize: 40),
+                          ),
+                        )
+                      : OverlayTextBlock(
+                          caption: caption,
+                          infoLines: lines,
+                          position: _photoInfoPosition,
+                          font: _metadataFont,
+                          captionStyle: _captionTextStyle,
+                          dateStyle: _dateTextStyle,
+                        ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Size, bold, italic and underline for one line of the overlay.
+  Widget _buildTextStyleEditor(
+    String label,
+    OverlayTextStyle style,
+    ValueChanged<OverlayTextStyle> onChanged,
+  ) {
+    final l10n = AppLocalizations.of(context)!;
+    final sizeLabels = {
+      'xsmall': l10n.sizeXSmall,
+      'small': l10n.sizeSmall,
+      'medium': l10n.sizeMedium,
+      'large': l10n.sizeLarge,
+      'xlarge': l10n.sizeXLarge,
+    };
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.text_fields, size: 20),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(label, style: Theme.of(context).textTheme.titleMedium),
+              ),
+              ToggleButtons(
+                isSelected: [style.bold, style.italic, style.underline],
+                borderRadius: BorderRadius.circular(8),
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 40),
+                onPressed: (i) => onChanged(style.copyWith(
+                  bold: i == 0 ? !style.bold : null,
+                  italic: i == 1 ? !style.italic : null,
+                  underline: i == 2 ? !style.underline : null,
+                )),
+                children: [
+                  Tooltip(message: l10n.textBold, child: const Icon(Icons.format_bold)),
+                  Tooltip(message: l10n.textItalic, child: const Icon(Icons.format_italic)),
+                  Tooltip(message: l10n.textUnderline, child: const Icon(Icons.format_underlined)),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              const SizedBox(width: 32),
+              Text(l10n.size),
+              const SizedBox(width: 12),
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: SegmentedButton<String>(
+                    showSelectedIcon: false,
+                    segments: [
+                      for (final size in OverlayTextStyle.sizes)
+                        ButtonSegment(value: size, label: Text(sizeLabels[size]!)),
+                    ],
+                    selected: {style.size},
+                    onSelectionChanged: (value) => onChanged(style.copyWith(size: value.first)),
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),

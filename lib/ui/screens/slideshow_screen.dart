@@ -750,14 +750,15 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
           // 3. Photo Info Overlay
           if ((config.showPhotoInfo || config.showCaption) && _currentPhoto != null)
             PhotoInfoOverlay(
-              key: ValueKey('photo_info_${_currentPhoto!.file.path}_${config.photoInfoPosition}_${config.photoInfoSize}_${config.metadataFont}'),
+              key: ValueKey('photo_info_${_currentPhoto!.file.path}_${config.photoInfoPosition}_${config.metadataFont}_${config.captionTextStyle.key}_${config.dateTextStyle.key}'),
               photo: _currentPhoto!,
               showDateAndPlace: config.showPhotoInfo,
               caption: config.showCaption ? _currentCaption : null,
               dateFormat: config.photoDateFormat,
               dateFallbackToFile: config.photoDateFallbackToFile,
               position: config.photoInfoPosition,
-              size: config.photoInfoSize,
+              captionStyle: config.captionTextStyle,
+              dateStyle: config.dateTextStyle,
               locationName: config.geocodingEnabled ? _currentLocationName : null,
               font: config.metadataFont,
             ),
@@ -824,6 +825,18 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
   /// Handle config changes for Keep Alive service
   void _onConfigChanged() {
     final config = context.read<ConfigProvider>();
+
+    // Captions just switched on: show the current photo's caption now, not
+    // only from the next photo on.
+    final photo = _currentPhoto;
+    if (config.showCaption && _currentCaption == null && photo != null) {
+      CaptionLoader.load(photo.file).then((caption) {
+        if (mounted && _currentPhoto == photo && caption != null) {
+          setState(() => _currentCaption = caption);
+        }
+      });
+    }
+
     final shouldRun = config.keepAliveEnabled;
     
     // Start or stop service based on config
