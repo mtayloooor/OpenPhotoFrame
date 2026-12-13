@@ -1,0 +1,48 @@
+name: Whiteboard test APK
+
+# Builds the throwaway whiteboard touch test (whiteboard_test/) on its own branch.
+# Debug-signed, separate app id, armeabi-v7a only (Mum's frame is 32-bit).
+on:
+  push:
+    branches:
+      - whiteboard-test
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.6'
+          channel: 'stable'
+
+      - name: Create the Android project around lib/main.dart
+        run: |
+          flutter create --platforms android --org com.mtayloraudio --project-name whiteboard_test /tmp/wb
+          cp whiteboard_test/lib/main.dart /tmp/wb/lib/main.dart
+          rm -rf /tmp/wb/test
+          sed -i 's/android:label="whiteboard_test"/android:label="Whiteboard test"/' /tmp/wb/android/app/src/main/AndroidManifest.xml
+
+      - name: Analyse
+        working-directory: /tmp/wb
+        run: flutter analyze
+
+      - name: Build
+        working-directory: /tmp/wb
+        run: flutter build apk --release --target-platform android-arm
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: whiteboard-test-apk
+          path: /tmp/wb/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 14
