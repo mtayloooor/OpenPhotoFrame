@@ -48,6 +48,25 @@ void main() {
   File configFile() => File('${configDirectory().path}/config.json');
   File backupFile() => File('${configFile().path}.bak');
 
+  test('screen brightness defaults to the system, is clamped and can be cleared', () async {
+    final service = createService();
+    await service.load();
+
+    expect(service.screenBrightness, isNull);
+
+    service.screenBrightness = 0.6;
+    expect(service.screenBrightness, 0.6);
+
+    service.screenBrightness = 0.0;
+    expect(service.screenBrightness, 0.05);
+
+    service.screenBrightness = 2.0;
+    expect(service.screenBrightness, 1.0);
+
+    service.screenBrightness = null;
+    expect(service.screenBrightness, isNull);
+  });
+
   test('load falls back to backup when config is unreadable', () async {
     await configDirectory().create(recursive: true);
     await configFile().writeAsString('');

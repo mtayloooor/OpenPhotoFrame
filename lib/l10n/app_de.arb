@@ -316,5 +316,8 @@
   "sizeXLarge": "XL",
   "textBold": "Fett",
   "textItalic": "Kursiv",
-  "textUnderline": "Unterstrichen"
+  "textUnderline": "Unterstrichen",
+  "brightness": "Helligkeit",
+  "brightnessAuto": "Auto",
+  "brightnessHint": "Helligkeit, während Fotos angezeigt werden. Auto folgt der Helligkeitseinstellung des Geräts."
 }

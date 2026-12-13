@@ -771,4 +771,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get textUnderline => 'Underline';
+
+  @override
+  String get brightness => 'Brightness';
+
+  @override
+  String get brightnessAuto => 'Auto';
+
+  @override
+  String get brightnessHint => 'Brightness while the photos show. Auto follows the frame\'s own brightness setting.';
 }

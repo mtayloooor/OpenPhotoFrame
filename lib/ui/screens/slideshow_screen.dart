@@ -819,6 +819,9 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
       await KeepAliveService.startService();
     }
     
+    // The chosen screen brightness (null = the system's)
+    context.read<DisplayController>().setNormalBrightness(config.screenBrightness);
+
     // Listen to config changes to start/stop service
     config.addListener(_onConfigChanged);
   }
@@ -836,6 +839,13 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
           setState(() => _currentCaption = caption);
         }
       });
+    }
+
+    // Brightness changed in Settings (only applies while the screen is on;
+    // night mode keeps the screen off)
+    final display = context.read<DisplayController>();
+    if (display.normalBrightness != config.screenBrightness) {
+      display.setNormalBrightness(config.screenBrightness);
     }
 
     final shouldRun = config.keepAliveEnabled;

@@ -1268,6 +1268,24 @@ abstract class AppLocalizations {
   /// **'Top to bottom. Use the arrows to move a line.'**
   String get lineOrderHint;
 
+  /// No description provided for @brightness.
+  ///
+  /// In en, this message translates to:
+  /// **'Brightness'**
+  String get brightness;
+
+  /// No description provided for @brightnessAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get brightnessAuto;
+
+  /// No description provided for @brightnessHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Brightness while the photos show. Auto follows the frame's own brightness setting.'**
+  String get brightnessHint;
+
   /// No description provided for @lineDate.
   ///
   /// In en, this message translates to:

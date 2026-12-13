@@ -160,6 +160,12 @@ class FakeConfigProvider extends ChangeNotifier implements ConfigProvider {
   set useNativeScreenOff(bool value) {}
 
   @override
+  double? get screenBrightness => null;
+
+  @override
+  set screenBrightness(double? value) {}
+
+  @override
   String? get customPhotoPath => null;
 
   @override

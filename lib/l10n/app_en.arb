@@ -344,5 +344,8 @@
   "sizeXLarge": "XL",
   "textBold": "Bold",
   "textItalic": "Italic",
-  "textUnderline": "Underline"
+  "textUnderline": "Underline",
+  "brightness": "Brightness",
+  "brightnessAuto": "Auto",
+  "brightnessHint": "Brightness while the photos show. Auto follows the frame's own brightness setting."
 }

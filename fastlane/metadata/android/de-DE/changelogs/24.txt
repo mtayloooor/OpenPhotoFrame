@@ -1,0 +1,2 @@
+Neu:
+• Einstellung für die Bildschirmhelligkeit, mit Schieberegler in den Schnelleinstellungen (Auto folgt der Helligkeit des Geräts)

@@ -1,0 +1,2 @@
+New:
+• Screen brightness setting, with a slider in Quick settings (Auto follows the frame's own brightness)

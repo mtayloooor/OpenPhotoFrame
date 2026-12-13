@@ -88,6 +88,9 @@ abstract class ConfigProvider extends ChangeNotifier {
   
   bool get useNativeScreenOff; // Use Device Admin lockNow() for true screen off (Android)
   set useNativeScreenOff(bool value);
+
+  double? get screenBrightness; // 0.05-1.0 while the photos show; null = the system's brightness
+  set screenBrightness(double? value);
   
   // Custom photo directory (for "local folder" mode)
   String? get customPhotoPath; // null = use internal app folder, otherwise external path

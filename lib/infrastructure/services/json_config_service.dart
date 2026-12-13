@@ -471,6 +471,24 @@ class JsonConfigService extends ConfigProvider {
   set useNativeScreenOff(bool value) {
     _config['use_native_screen_off'] = value;
   }
+
+  /// Brightness while the photos show, 0.05 to 1.0; null = the system's.
+  @override
+  double? get screenBrightness {
+    final value = _config['screen_brightness'];
+    if (value is! num) return null;
+    return value.toDouble().clamp(0.05, 1.0);
+  }
+
+  @override
+  set screenBrightness(double? value) {
+    if (value == null) {
+      _config.remove('screen_brightness');
+    } else {
+      _config['screen_brightness'] =
+          (value.clamp(0.05, 1.0) * 100).round() / 100;
+    }
+  }
   
   // Custom photo directory (for "local folder" mode)
   @override

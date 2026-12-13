@@ -1,6 +1,7 @@
 /// Possible display modes for the screen.
 enum DisplayMode {
-  /// Normal operation - system controls brightness (auto-brightness if enabled)
+  /// Normal operation - the chosen brightness, or the system's (auto-brightness
+  /// if enabled) when none is chosen
   normal,
   
   /// Dimmed - fixed low brightness value
@@ -54,6 +55,14 @@ abstract class DisplayController {
   /// Can be configured by the user (e.g., 0.1 for 10% brightness).
   double get dimmedBrightness;
   set dimmedBrightness(double value);
+
+  /// The brightness used in normal mode (0.0 to 1.0), or null to follow the
+  /// system's brightness (auto-brightness included).
+  double? get normalBrightness;
+
+  /// Sets [normalBrightness] and applies it straight away if the display is
+  /// in normal mode. Dimmed and off modes keep their own brightness.
+  Future<void> setNormalBrightness(double? value);
   
   /// Returns true if the platform supports turning the screen completely off.
   /// If false, the best we can do is set brightness to 0.

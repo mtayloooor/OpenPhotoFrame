@@ -9,6 +9,7 @@ import '../../l10n/app_localizations.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:photo_manager/photo_manager.dart';
 import '../../domain/interfaces/config_provider.dart';
+import '../../domain/interfaces/display_controller.dart';
 import '../../domain/models/overlay_text_style.dart';
 import '../../domain/interfaces/photo_repository.dart';
 import '../../domain/interfaces/storage_provider.dart';
@@ -92,6 +93,11 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
   TimeOfDay? _lastFridaySaturdayNightStartTime;
   late bool _useNativeScreenOff;
   bool _deviceAdminEnabled = false;
+
+  // Screen brightness while the photos show (null = the system's)
+  double? _screenBrightness;
+  // Where the slider sits while brightness is automatic
+  double _brightnessSlider = 1.0;
   
   // Screen orientation setting
   late String _screenOrientation;
@@ -203,6 +209,9 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
         : null;
     _lastFridaySaturdayNightStartTime = _fridaySaturdayNightStartTime;
     _useNativeScreenOff = config.useNativeScreenOff;
+    _screenBrightness = config.screenBrightness;
+    _brightnessSlider = _screenBrightness ?? 1.0;
+    if (_screenBrightness == null) _loadSystemBrightness();
     
     // Screen orientation
     _screenOrientation = config.screenOrientation;
@@ -445,6 +454,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     config.fridaySaturdayNightStartHour = _fridaySaturdayNightStartTime?.hour;
     config.fridaySaturdayNightStartMinute = _fridaySaturdayNightStartTime?.minute;
     config.useNativeScreenOff = _useNativeScreenOff;
+    config.screenBrightness = _screenBrightness;
 
     // Screen orientation
     config.screenOrientation = _screenOrientation;
@@ -609,6 +619,117 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     );
   }
 
+  // === BRIGHTNESS ===
+
+  /// Starts the slider at the screen's current brightness while it's automatic.
+  Future<void> _loadSystemBrightness() async {
+    try {
+      final value = await context.read<DisplayController>().getCurrentBrightness();
+      if (mounted && _screenBrightness == null) {
+        super.setState(() => _brightnessSlider = value.clamp(0.05, 1.0));
+      }
+    } catch (_) {}
+  }
+
+  /// Shows a brightness straight away (null = the system's); it's saved by
+  /// the usual auto-save.
+  void _setScreenBrightness(double? value) {
+    setState(() {
+      _screenBrightness = value;
+      if (value != null) _brightnessSlider = value;
+    });
+    context.read<DisplayController>().setNormalBrightness(value);
+  }
+
+  String _brightnessLabel() {
+    final value = _screenBrightness;
+    if (value == null) return AppLocalizations.of(context)!.brightnessAuto;
+    return '${(value * 100).round()} %';
+  }
+
+  /// A slider with an "Auto" switch. [tile] styles it like a quick-settings tile.
+  Widget _buildBrightnessControl({bool tile = false}) {
+    final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    final manual = _screenBrightness != null;
+    final foreground = tile
+        ? (manual ? scheme.onPrimaryContainer : scheme.onSurfaceVariant)
+        : null;
+    final content = Padding(
+      padding: tile
+          ? const EdgeInsets.fromLTRB(16, 12, 12, 4)
+          : const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                manual ? Icons.brightness_6 : Icons.brightness_auto,
+                size: tile ? 28 : 20,
+                color: foreground,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  l10n.brightness,
+                  style: tile
+                      ? Theme.of(context).textTheme.titleMedium?.copyWith(
+                          color: foreground,
+                          fontWeight: FontWeight.bold,
+                        )
+                      : null,
+                ),
+              ),
+              Text(
+                _brightnessLabel(),
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  color: foreground,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilterChip(
+                label: Text(l10n.brightnessAuto),
+                selected: !manual,
+                onSelected: (auto) =>
+                    _setScreenBrightness(auto ? null : _brightnessSlider),
+              ),
+            ],
+          ),
+          Row(
+            children: [
+              Icon(Icons.brightness_low, size: 20, color: foreground),
+              Expanded(
+                child: Slider(
+                  value: _brightnessSlider,
+                  min: 0.05,
+                  max: 1.0,
+                  divisions: 19,
+                  label: '${(_brightnessSlider * 100).round()} %',
+                  onChanged: (value) => _setScreenBrightness(value),
+                ),
+              ),
+              Icon(Icons.brightness_high, size: 20, color: foreground),
+            ],
+          ),
+          if (!tile)
+            Text(
+              l10n.brightnessHint,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+        ],
+      ),
+    );
+    if (!tile) return content;
+    return Material(
+      color: manual ? scheme.primaryContainer : scheme.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: content,
+    );
+  }
+
   // === QUICK SETTINGS ===
 
   static const _layoutCycle = ['fit', 'fill', 'smart'];
@@ -702,14 +823,20 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     return LayoutBuilder(
       builder: (context, constraints) {
         final columns = constraints.maxWidth >= 640 ? 4 : 2;
-        return GridView.count(
-          crossAxisCount: columns,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childAspectRatio: 1.0,
-          children: tiles,
+        return Column(
+          children: [
+            _buildBrightnessControl(tile: true),
+            const SizedBox(height: 12),
+            GridView.count(
+              crossAxisCount: columns,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              childAspectRatio: 1.0,
+              children: tiles,
+            ),
+          ],
         );
       },
     );
@@ -773,6 +900,9 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
 
   List<Widget> _slideshowItems() {
     return [
+      _buildBrightnessControl(),
+      const SizedBox(height: 16),
+
       // Slide Duration
       _buildSliderSetting(
         icon: Icons.timer,

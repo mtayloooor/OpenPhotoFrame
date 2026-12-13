@@ -14,6 +14,7 @@ class BrightnessDisplayController implements DisplayController {
   final ScreenBrightness _screenBrightness;
   
   DisplayMode _currentMode = DisplayMode.normal;
+  double? _normalBrightness;
   double _dimmedBrightness = 0.1; // 10% default
   
   BrightnessDisplayController({
@@ -31,6 +32,28 @@ class BrightnessDisplayController implements DisplayController {
     _dimmedBrightness = value.clamp(0.0, 1.0);
   }
   
+  @override
+  double? get normalBrightness => _normalBrightness;
+
+  @override
+  Future<void> setNormalBrightness(double? value) async {
+    _normalBrightness = value?.clamp(0.01, 1.0);
+    if (_currentMode == DisplayMode.normal) {
+      await _applyNormalBrightness();
+    }
+  }
+
+  /// Applies [normalBrightness], or hands brightness back to the system.
+  Future<void> _applyNormalBrightness() async {
+    if (!_isPlatformSupported) return;
+    final value = _normalBrightness;
+    if (value == null) {
+      await _screenBrightness.resetApplicationScreenBrightness();
+    } else {
+      await _screenBrightness.setApplicationScreenBrightness(value);
+    }
+  }
+
   @override
   bool get supportsScreenOff {
     // screen_brightness can set brightness to 0, which is effectively "off"
@@ -53,10 +76,10 @@ class BrightnessDisplayController implements DisplayController {
   
   Future<DisplayControlResult> _setNormalMode() async {
     try {
-      // Reset to system brightness (auto-brightness will work again)
-      await _screenBrightness.resetApplicationScreenBrightness();
+      // The chosen brightness, or the system's (auto-brightness works again)
+      await _applyNormalBrightness();
       _currentMode = DisplayMode.normal;
-      return const DisplayControlResult.success(actualBrightness: null);
+      return DisplayControlResult.success(actualBrightness: _normalBrightness);
     } catch (e) {
       return DisplayControlResult.failure('Failed to reset brightness: $e');
     }

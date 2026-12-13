@@ -777,4 +777,13 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get textUnderline => 'Unterstrichen';
+
+  @override
+  String get brightness => 'Helligkeit';
+
+  @override
+  String get brightnessAuto => 'Auto';
+
+  @override
+  String get brightnessHint => 'Helligkeit, während Fotos angezeigt werden. Auto folgt der Helligkeitseinstellung des Geräts.';
 }
