@@ -1,0 +1,5 @@
+- Zeichnungen: eine eingegangene Zeichnung füllt den Bildschirm ohne Knöpfe und läuft in Schleife, mit Pause am fertigen Bild; Tippen zeigt Reaktionen, Gesehen, Pause und Später
+- Zeichnungen: nach mindestens 3 Durchläufen (und der Anzeigedauer) geht die Diashow weiter; eine ungesehene Zeichnung kommt alle 5 Fotos als Bild wieder, auch beim Wischen
+- Zeichnungen: Hochformat-Fotos werden ganz gezeigt, mit unscharfem Hintergrund
+- Zeichnungen: ein Ton, wenn eine Zeichnung oder Reaktion eintrifft (nicht bei ausgeschaltetem Bildschirm)
+- Einstellungen: eine Seite „Zeichnungen“ (an/aus, Ton, Lautstärke, wie oft ungesehene Zeichnungen wiederkommen) und eine Kachel „Gesten“

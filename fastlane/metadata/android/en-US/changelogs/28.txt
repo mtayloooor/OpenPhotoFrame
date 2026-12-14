@@ -1,0 +1,5 @@
+- Drawings: an arrived drawing fills the screen with no buttons and loops, pausing on the finished drawing; a tap shows reactions, Seen, Pause and Later
+- Drawings: after at least 3 loops (and the slide duration) the photos carry on; an unseen drawing comes back as a slide every 5 photos, also when swiping
+- Drawings: portrait photos show whole over a blurred fill
+- Drawings: a chime when a drawing or a reaction arrives (not while the screen is off)
+- Settings: a Drawings page (on/off, sound, volume, how often unseen drawings come back) and a Gestures tile
