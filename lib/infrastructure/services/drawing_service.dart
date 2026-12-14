@@ -39,7 +39,7 @@ class DrawingService extends ChangeNotifier {
 
   List<Drawing> _inbox = const [];
   Map<String, String> names = const {'home': 'Michael', 'mum': 'Mum'};
-  List<String> reactions = const ['❤️', '😂', '😮', '😢', '👍', '🥰'];
+  List<String> reactions = const ['❤️', '😂', '😮', '😢', '👍', '😍'];
   Map<String, int>? _sentReactionCounts;
   final _notices = StreamController<String>.broadcast();
 

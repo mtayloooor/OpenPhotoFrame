@@ -1,0 +1,1 @@
+- Drawings: send and receive animated drawings with another frame through a home server, over the photo on screen or on a blank page, with reactions (only when set up with drawings.json)

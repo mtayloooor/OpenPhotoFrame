@@ -1,0 +1,1 @@
+- Zeichnungen: animierte Zeichnungen mit einem anderen Rahmen über einen Heimserver senden und empfangen, über dem angezeigten Foto oder auf einer leeren Seite, mit Reaktionen (nur wenn mit drawings.json eingerichtet)
