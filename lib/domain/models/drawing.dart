@@ -65,10 +65,15 @@ class DrawingBackground {
   final Color color;
   final String? path;
 
+  /// For a photo: true shows all of it over a blurred fill (new drawings);
+  /// false crops it to fill the area (older drawings, so their strokes still line up).
+  final bool contain;
+
   const DrawingBackground.blank(this.color)
       : type = 'blank',
-        path = null;
-  const DrawingBackground.photo(String this.path)
+        path = null,
+        contain = false;
+  const DrawingBackground.photo(String this.path, {this.contain = false})
       : type = 'photo',
         color = const Color(0xFF111111);
 
@@ -76,13 +81,14 @@ class DrawingBackground {
 
   factory DrawingBackground.fromJson(Map<String, dynamic>? j) {
     if (j != null && j['type'] == 'photo' && j['path'] is String) {
-      return DrawingBackground.photo(j['path'] as String);
+      return DrawingBackground.photo(j['path'] as String, contain: j['fit'] == 'contain');
     }
     return DrawingBackground.blank(parseHexColor(j?['color'] as String? ?? '#ffffff'));
   }
 
-  Map<String, dynamic> toJson() =>
-      isPhoto ? {'type': 'photo', 'path': path} : {'type': 'blank', 'color': colorToHex(color)};
+  Map<String, dynamic> toJson() => isPhoto
+      ? {'type': 'photo', 'path': path, if (contain) 'fit': 'contain'}
+      : {'type': 'blank', 'color': colorToHex(color)};
 }
 
 class DrawingReaction {

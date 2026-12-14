@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/models/drawing.dart';
 import '../../infrastructure/services/drawing_service.dart';
+import '../widgets/drawing_background_view.dart';
 import '../widgets/drawing_painter.dart';
 import 'drawing_history_screen.dart';
 
@@ -121,7 +122,7 @@ class _DrawScreenState extends State<DrawScreen> {
     final other = widget.service.nameOf('home');
     setState(() => _sending = true);
     final background = _onPhoto && _photoPath != null
-        ? DrawingBackground.photo(_photoPath!)
+        ? DrawingBackground.photo(_photoPath!, contain: true)
         : DrawingBackground.blank(_blank);
     final went = await widget.service.send(strokes: List.of(_done), background: background);
     if (!mounted) return;
@@ -207,7 +208,10 @@ class _DrawScreenState extends State<DrawScreen> {
               height: _box.height,
               child: Stack(fit: StackFit.expand, children: [
                 if (_onPhoto && photo != null)
-                  Image.file(photo, fit: BoxFit.cover, cacheWidth: 1280, gaplessPlayback: true)
+                  DrawingPhoto(
+                    image: ResizeImage(FileImage(photo), width: 1280, height: 1280, policy: ResizeImagePolicy.fit),
+                    contain: true,
+                  )
                 else
                   ColoredBox(color: _blank),
                 RepaintBoundary(child: CustomPaint(painter: StrokesPainter(_done, _version))),

@@ -43,8 +43,11 @@ class DrawingService extends ChangeNotifier {
   Map<String, int>? _sentReactionCounts;
   final _notices = StreamController<String>.broadcast();
 
-  /// Whether this frame is set up for drawings.
-  bool get enabled => _enabled;
+  /// Whether this frame has a drawings.json (server and token).
+  bool get configured => _enabled;
+
+  /// Whether drawings are on: set up, and not switched off in Settings.
+  bool get enabled => _enabled && prefs.on;
 
   /// Whether the last call to the server worked.
   bool get online => _online;
@@ -52,27 +55,26 @@ class DrawingService extends ChangeNotifier {
   /// Drawings that have arrived and haven't been seen yet, oldest first.
   List<Drawing> get inbox => _inbox;
 
-  /// How long "Later" hides an unseen drawing before it comes back.
-  static const laterFor = Duration(minutes: 10);
-  final Map<String, DateTime> _later = {};
-  Timer? _laterTimer;
+  /// The settings Mum can change (Settings > Drawings), kept in drawings-prefs.json
+  /// beside drawings.json, which holds the server and token and isn't editable here.
+  DrawingPrefs prefs = const DrawingPrefs();
+  File? _prefsFile;
 
-  /// The unseen drawings to show now: the inbox without the ones put off with [later].
-  List<Drawing> get inboxToShow {
-    final now = DateTime.now();
-    return _inbox.where((d) => !(_later[d.id]?.isAfter(now) ?? false)).toList();
-  }
-
-  /// Hides an unseen drawing for [laterFor]; then it's shown again (until it's seen).
-  void later(String id) {
-    _later[id] = DateTime.now().add(laterFor);
-    _laterTimer?.cancel();
-    _laterTimer = Timer(laterFor + const Duration(seconds: 1), () {
-      _later.removeWhere((_, until) => !until.isAfter(DateTime.now()));
-      notifyListeners();
-    });
+  Future<void> setPrefs(DrawingPrefs p) async {
+    prefs = p;
     notifyListeners();
+    try {
+      await _prefsFile?.writeAsString(jsonEncode(p.toJson()));
+    } catch (e) {
+      _log.warning('drawings-prefs.json not saved: $e');
+    }
   }
+
+  final _arrivals = StreamController<Drawing>.broadcast();
+
+  /// Drawings that have just arrived (not the ones already waiting when the app started).
+  Stream<Drawing> get arrivals => _arrivals.stream;
+  Set<String>? _inboxIds;
 
   /// Every drawing to or from this frame, newest first (without strokes; [fetch] has them).
   Future<List<Drawing>> history({int limit = 100}) async {
@@ -105,6 +107,14 @@ class DrawingService extends ChangeNotifier {
       if (j['photo_root'] is String) photoRoot = (j['photo_root'] as String).replaceAll(RegExp(r'/+$'), '');
       if (_server == null || _token == null || _server!.isEmpty || _token!.isEmpty) return;
       _outboxFile = File('${dir.path}/drawings-outbox.json');
+      _prefsFile = File('${dir.path}/drawings-prefs.json');
+      try {
+        if (await _prefsFile!.exists()) {
+          prefs = DrawingPrefs.fromJson(jsonDecode(await _prefsFile!.readAsString()) as Map<String, dynamic>);
+        }
+      } catch (e) {
+        _log.warning('drawings-prefs.json unreadable: $e');
+      }
     } catch (e) {
       _log.warning('drawings.json unreadable: $e');
       return;
@@ -150,6 +160,14 @@ class DrawingService extends ChangeNotifier {
     if (s['names'] is Map) names = Map<String, String>.from(s['names'] as Map);
     if (s['reactions'] is List) reactions = List<String>.from(s['reactions'] as List);
     _inbox = [for (final d in (s['inbox'] as List? ?? const [])) Drawing.fromJson(d as Map<String, dynamic>)];
+    final ids = {for (final d in _inbox) d.id};
+    final had = _inboxIds;
+    _inboxIds = ids;
+    if (had != null) {
+      for (final d in _inbox) {
+        if (!had.contains(d.id)) _arrivals.add(d);
+      }
+    }
 
     // Reactions to drawings sent from here: tell the person here.
     final sent = [for (final d in (s['sent'] as List? ?? const [])) Drawing.fromJson(d as Map<String, dynamic>)];
@@ -293,9 +311,42 @@ class DrawingService extends ChangeNotifier {
   @override
   void dispose() {
     _running = false;
-    _laterTimer?.cancel();
     _notices.close();
+    _arrivals.close();
     _client.close();
     super.dispose();
   }
+}
+
+/// Drawing settings that can be changed on the frame (Settings > Drawings).
+class DrawingPrefs {
+  /// Drawings on at all: tap to draw, and arriving drawings shown.
+  final bool on;
+
+  /// A chime when a drawing or a reaction arrives (never while the screen is off).
+  final bool sound;
+
+  /// The chime's volume, 0..1.
+  final double volume;
+
+  /// An unseen drawing comes back as a slide after this many photos.
+  final int everyPhotos;
+
+  const DrawingPrefs({this.on = true, this.sound = true, this.volume = 0.6, this.everyPhotos = 5});
+
+  DrawingPrefs copyWith({bool? on, bool? sound, double? volume, int? everyPhotos}) => DrawingPrefs(
+        on: on ?? this.on,
+        sound: sound ?? this.sound,
+        volume: volume ?? this.volume,
+        everyPhotos: everyPhotos ?? this.everyPhotos,
+      );
+
+  factory DrawingPrefs.fromJson(Map<String, dynamic> j) => DrawingPrefs(
+        on: j['on'] as bool? ?? true,
+        sound: j['sound'] as bool? ?? true,
+        volume: ((j['volume'] as num?)?.toDouble() ?? 0.6).clamp(0.0, 1.0),
+        everyPhotos: ((j['every_photos'] as num?)?.toInt() ?? 5).clamp(1, 50),
+      );
+
+  Map<String, dynamic> toJson() => {'on': on, 'sound': sound, 'volume': volume, 'every_photos': everyPhotos};
 }

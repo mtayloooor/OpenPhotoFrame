@@ -104,7 +104,8 @@ void main() {
     s.dispose();
   });
 
-  test('"Later" hides an unseen drawing from what is shown; history is newest first', () async {
+  test('arrivals: only drawings that arrive after the first look; history is newest first', () async {
+    var calls = 0;
     final s = DrawingService(
       documentsDirectory: () async => dir,
       client: MockClient((req) async {
@@ -115,20 +116,42 @@ void main() {
             {'id': 'o', 'from': 'mum', 'to': 'home', 'createdAt': 1, 'reactions': [{'emoji': '❤️', 'at': 3}]},
           ]}), 200, headers: {'content-type': 'application/json; charset=utf-8'});
         }
-        return http.Response(jsonEncode({...state(1), 'inbox': [
+        calls++;
+        return http.Response(jsonEncode({...state(calls), 'inbox': [
           {'id': 'x', 'from': 'home', 'to': 'mum', 'createdAt': 1, 'reactions': []},
+          if (calls > 1)
+            {'id': 'y', 'from': 'home', 'to': 'mum', 'createdAt': 2, 'reactions': [],
+             'background': {'type': 'photo', 'path': 'a.jpg', 'fit': 'contain'}},
         ]}), 200, headers: {'content-type': 'application/json; charset=utf-8'});
       }),
     );
+    final arrived = <String>[];
+    s.arrivals.listen((d) => arrived.add(d.id));
     await s.start();
-    await Future.delayed(const Duration(milliseconds: 80));
-    expect(s.inboxToShow.map((d) => d.id), ['x']);
-    s.later('x');
-    expect(s.inbox.map((d) => d.id), ['x']);
-    expect(s.inboxToShow, isEmpty);
+    await Future.delayed(const Duration(milliseconds: 120));
+    expect(s.inbox.map((d) => d.id), ['x', 'y']);
+    expect(arrived, ['y']);
+    expect(s.inbox.last.background.contain, isTrue);
+    expect(s.inbox.last.background.toJson()['fit'], 'contain');
     final h = await s.history();
     expect(h.map((d) => d.id), ['n', 'o']);
     expect(h.last.reactions.single.emoji, '❤️');
     s.dispose();
+  });
+
+  test('prefs are kept in drawings-prefs.json and switch drawings off', () async {
+    final s = DrawingService(documentsDirectory: () async => dir, client: MockClient((_) async => http.Response('', 500)));
+    await s.start();
+    expect(s.enabled, isTrue);
+    await s.setPrefs(s.prefs.copyWith(on: false, everyPhotos: 3, volume: 0.2));
+    expect(s.enabled, isFalse);
+    s.dispose();
+    final t = DrawingService(documentsDirectory: () async => dir, client: MockClient((_) async => http.Response('', 500)));
+    await t.start();
+    expect(t.configured, isTrue);
+    expect(t.enabled, isFalse);
+    expect(t.prefs.everyPhotos, 3);
+    expect(t.prefs.volume, 0.2);
+    t.dispose();
   });
 }

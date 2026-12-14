@@ -24,6 +24,8 @@ import '../../infrastructure/services/autostart_service.dart';
 import '../../infrastructure/services/native_screen_control_service.dart';
 import '../../infrastructure/services/keep_alive_service.dart';
 import '../../infrastructure/services/app_launcher_service.dart';
+import '../../infrastructure/services/chime_service.dart';
+import '../../infrastructure/services/drawing_service.dart';
 import '../widgets/overlay_fonts.dart';
 import '../../domain/models/overlay_line_order.dart';
 import '../widgets/photo_info_overlay.dart';
@@ -468,6 +470,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
   static const _pagePhotoSource = 'photoSource';
   static const _pageSchedule = 'schedule';
   static const _pageAndroid = 'android';
+  static const _pageDrawings = 'drawings'; // fork: drawings between the frames
 
   Future<void> _goBack() async {
     if (_page != null) {
@@ -493,6 +496,8 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
         return l10n.sectionDisplaySchedule;
       case _pageAndroid:
         return l10n.sectionAndroid;
+      case _pageDrawings:
+        return 'Drawings';
       default:
         return l10n.settings;
     }
@@ -512,6 +517,8 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
         return _scheduleItems();
       case _pageAndroid:
         return _androidItems();
+      case _pageDrawings:
+        return _drawingsItems();
       default:
         return const [];
     }
@@ -584,6 +591,12 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
             ? '${_nightStartTime.format(context)} – ${_dayStartTime.format(context)}'
             : l10n.stateOff,
       ),
+      if (_drawings?.configured ?? false)
+        _buildSectionLink(
+          _pageDrawings,
+          Icons.brush,
+          _drawings!.prefs.on ? 'On · ${_drawings!.online ? 'connected' : 'can’t reach the server'}' : l10n.stateOff,
+        ),
       if (Platform.isAndroid)
         _buildSectionLink(_pageAndroid, Icons.android, l10n.sectionAndroidSummary),
       const Divider(),
@@ -819,6 +832,13 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
         onTap: () => _quickChange(() => _scheduleEnabled = !_scheduleEnabled),
         page: _pageSchedule,
       ),
+      _buildQuickTile(
+        icon: Icons.touch_app,
+        title: 'Gestures',
+        value: 'Swipe · tap · hold',
+        active: false,
+        onTap: _showGestures,
+      ),
     ];
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -848,7 +868,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     required String value,
     required bool active,
     required VoidCallback onTap,
-    required String page,
+    String? page,
   }) {
     final scheme = Theme.of(context).colorScheme;
     final background = active ? scheme.primaryContainer : scheme.surfaceContainerHighest;
@@ -884,7 +904,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
-                  onPressed: () => _openPage(page),
+                  onPressed: () => page == null ? onTap() : _openPage(page),
                   style: TextButton.styleFrom(foregroundColor: foreground),
                   child: Text(AppLocalizations.of(context)!.details),
                 ),
@@ -894,6 +914,107 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
         ),
       ),
     );
+  }
+
+  // === DRAWINGS (fork) ===
+
+  /// The drawing service, if the app has one (it always does, except in some tests).
+  DrawingService? get _drawings {
+    try {
+      return Provider.of<DrawingService>(context, listen: false);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The gestures the photo screen understands (the Gestures quick-settings tile).
+  void _showGestures() {
+    final drawing = _drawings?.enabled ?? false;
+    final rows = <(IconData, String, String)>[
+      (Icons.swipe_left, 'Swipe left', 'Next photo'),
+      (Icons.swipe_right, 'Swipe right', 'Previous photo'),
+      if (drawing) ...[
+        (Icons.touch_app, 'Tap', 'Draw something for ${_drawings!.nameOf('home')}'),
+        (Icons.pan_tool_alt, 'Press and hold', 'Settings'),
+        (Icons.brush, 'Tap a drawing that has arrived', 'Reactions, Seen, Pause and Later'),
+      ] else ...[
+        (Icons.touch_app, 'Tap the right or left edge', 'Next or previous photo'),
+        (Icons.touch_app, 'Tap the middle, or press and hold', 'Settings'),
+      ],
+    ];
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Gestures'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          for (final (icon, what, does) in rows)
+            ListTile(leading: Icon(icon, size: 32), title: Text(what), subtitle: Text(does)),
+        ]),
+        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('OK'))],
+      ),
+    );
+  }
+
+  List<Widget> _drawingsItems() {
+    final s = _drawings;
+    if (s == null) return const [];
+    return [
+      ListenableBuilder(
+        listenable: s,
+        builder: (context, _) {
+          final p = s.prefs;
+          void set(DrawingPrefs n) => s.setPrefs(n);
+          return Column(children: [
+            SwitchListTile(
+              title: const Text('Drawings'),
+              subtitle: Text('Tap a photo to draw for ${s.nameOf('home')}, and show drawings that arrive'),
+              value: p.on,
+              onChanged: (v) => set(p.copyWith(on: v)),
+            ),
+            SwitchListTile(
+              title: const Text('Sound'),
+              subtitle: const Text('A chime when a drawing or a reaction arrives (never while the screen is off)'),
+              value: p.sound,
+              onChanged: p.on ? (v) => set(p.copyWith(sound: v)) : null,
+            ),
+            ListTile(
+              title: const Text('Volume'),
+              subtitle: Slider(
+                value: p.volume,
+                divisions: 10,
+                label: '${(p.volume * 100).round()} %',
+                onChanged: p.on && p.sound ? (v) => set(p.copyWith(volume: v)) : null,
+                onChangeEnd: p.on && p.sound ? (v) => ChimeService.play(v) : null,
+              ),
+              trailing: IconButton(
+                icon: const Icon(Icons.volume_up),
+                tooltip: 'Play the chime',
+                onPressed: p.on && p.sound ? () => ChimeService.play(p.volume) : null,
+              ),
+            ),
+            ListTile(
+              title: const Text('Show an unseen drawing again'),
+              subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(p.everyPhotos == 1 ? 'After every photo' : 'After every ${p.everyPhotos} photos, until it’s seen'),
+                Slider(
+                  value: p.everyPhotos.toDouble(),
+                  min: 1,
+                  max: 20,
+                  divisions: 19,
+                  label: '${p.everyPhotos}',
+                  onChanged: p.on ? (v) => set(p.copyWith(everyPhotos: v.round())) : null,
+                ),
+              ]),
+            ),
+            ListTile(
+              leading: Icon(s.online ? Icons.cloud_done : Icons.cloud_off),
+              title: Text(s.online ? 'Connected to the drawing server' : 'Can’t reach the drawing server'),
+              subtitle: const Text('Drawings wait on the frame until it can. The server is set up in drawings.json.'),
+            ),
+          ]);
+        },
+      ),
+    ];
   }
 
   // === SECTION PAGES ===

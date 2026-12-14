@@ -16,6 +16,7 @@ import '../../infrastructure/services/geocoding_service.dart';
 import '../../infrastructure/services/caption_loader.dart';
 import '../../infrastructure/services/keep_alive_service.dart';
 import '../../domain/models/photo_entry.dart';
+import '../../domain/models/drawing.dart';
 import '../widgets/photo_slide.dart';
 import '../widgets/clock_overlay.dart';
 import '../widgets/photo_info_overlay.dart';
@@ -24,6 +25,7 @@ import 'settings_screen.dart';
 import 'draw_screen.dart';
 import '../../infrastructure/services/drawing_service.dart';
 import '../widgets/drawing_inbox_overlay.dart';
+import '../../infrastructure/services/chime_service.dart';
 
 final _log = Logger('SlideshowScreen');
 final _geocodingService = GeocodingService();
@@ -92,6 +94,15 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
   Timer? _drawingNoticeTimer;
   StreamSubscription<String>? _drawingNoticeSub;
 
+  // Drawings (fork): an unseen drawing shows as a slide, straight away when it
+  // arrives, then every DrawingPrefs.everyPhotos photos until it's seen.
+  Drawing? _drawingSlide;
+  Drawing? _pendingArrival; // arrived while the screen was off
+  int _photosSinceDrawing = 0;
+  int _drawingTurn = 0;
+  StreamSubscription<Drawing>? _arrivalSub;
+  DrawingService? _drawingsListened;
+
   @override
   void initState() {
     super.initState();
@@ -110,8 +121,20 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
       _initService();
       _initKeepAliveService();
       _showStartupConfigNoticeIfNeeded();
-      _drawingNoticeSub = context.read<DrawingService>().notices.listen((text) {
-        if (!mounted) return;
+      final drawings = context.read<DrawingService>();
+      _drawingsListened = drawings..addListener(_onDrawingsChanged);
+      _arrivalSub = drawings.arrivals.listen((d) {
+        if (!mounted || !drawings.enabled) return;
+        if (_isDisplayOff) {
+          _pendingArrival = d;
+          return;
+        }
+        _chime();
+        _showDrawing(d);
+      });
+      _drawingNoticeSub = drawings.notices.listen((text) {
+        if (!mounted || !drawings.enabled) return;
+        if (!_isDisplayOff) _chime();
         setState(() => _drawingNotice = text);
         _drawingNoticeTimer?.cancel();
         _drawingNoticeTimer = Timer(const Duration(seconds: 20), () {
@@ -430,7 +453,53 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     });
   }
 
+  // ---- Drawings as slides (fork) ----
+
+  void _chime() {
+    final p = context.read<DrawingService>().prefs;
+    if (p.sound && !_isDisplayOff) ChimeService.play(p.volume);
+  }
+
+  void _showDrawing(Drawing d) {
+    _timer?.cancel();
+    _pendingArrival = null;
+    _photosSinceDrawing = 0;
+    setState(() => _drawingSlide = d);
+  }
+
+  /// The drawing slide is over: on to the next photo ([advance]), or back to the one before.
+  void _endDrawing({bool advance = true, bool swiped = false}) {
+    if (_drawingSlide == null) return;
+    setState(() => _drawingSlide = null);
+    if (advance) {
+      final photo = context.read<PhotoService>().nextPhoto();
+      if (photo != null) _transitionTo(photo, slideDirection: swiped ? SlideDirection.right : null);
+    }
+    _startTimer();
+  }
+
+  /// Counts a photo; true (and shows it) when it's an unseen drawing's turn instead.
+  bool _drawingTurnNow() {
+    final drawings = context.read<DrawingService>();
+    if (!drawings.enabled || drawings.inbox.isEmpty) return false;
+    _photosSinceDrawing++;
+    if (_photosSinceDrawing < drawings.prefs.everyPhotos) return false;
+    final list = drawings.inbox;
+    _showDrawing(list[_drawingTurn++ % list.length]);
+    return true;
+  }
+
+  void _onDrawingsChanged() {
+    final d = _drawingSlide;
+    final drawings = _drawingsListened;
+    if (!mounted || d == null || drawings == null) return;
+    // Seen or reacted to (here or by the server), or drawings switched off.
+    if (!drawings.enabled || !drawings.inbox.any((x) => x.id == d.id)) _endDrawing();
+  }
+
   void _nextSlide() {
+    if (_drawingSlide != null) return;
+    if (_drawingTurnNow()) return;
     final service = context.read<PhotoService>();
     final photo = service.nextPhoto();
     
@@ -441,6 +510,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
 
   void _manualNavigation(bool forward) {
     _timer?.cancel(); // Stop auto-advance
+    if (forward && _drawingTurnNow()) return;
     
     final service = context.read<PhotoService>();
     final photo = forward ? service.nextPhoto() : service.previousPhoto();
@@ -666,6 +736,8 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     _timer?.cancel();
     _drawingNoticeTimer?.cancel();
     _drawingNoticeSub?.cancel();
+    _arrivalSub?.cancel();
+    _drawingsListened?.removeListener(_onDrawingsChanged);
     _photosSubscription?.cancel();
     _scheduleSubscription?.cancel();
     _scheduleTimer?.cancel();
@@ -697,6 +769,13 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     
     // React to schedule config changes
     _updateDisplaySchedule(config);
+    final pending = _pendingArrival;
+    if (pending != null && !_isDisplayOff && _drawingSlide == null) {
+      _pendingArrival = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && drawings.inbox.any((d) => d.id == pending.id)) _showDrawing(pending);
+      });
+    }
     
     if (_isLoading) {
       return const Scaffold(
@@ -855,10 +934,21 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
                 ),
               ),
             ),
-          if (drawings.inboxToShow.isNotEmpty && !_isDisplayOff)
-            Positioned.fill(
-              child: DrawingInboxOverlay(service: drawings, item: drawings.inboxToShow.first),
+          Positioned.fill(
+            child: AnimatedSwitcher(
+              duration: Duration(milliseconds: config.transitionDurationMs.clamp(200, 1500)),
+              child: _drawingSlide != null && !_isDisplayOff
+                  ? DrawingInboxOverlay(
+                      key: ValueKey(_drawingSlide!.id),
+                      service: drawings,
+                      item: _drawingSlide!,
+                      minDuration: Duration(seconds: config.slideDurationSeconds),
+                      onDone: _endDrawing,
+                      onSwipe: (forward) => _endDrawing(advance: forward, swiped: true),
+                    )
+                  : const SizedBox.shrink(),
             ),
+          ),
 
           // 5. Black overlay when display is "off" (for LCD displays)
           // Uses IgnorePointer so touch events pass through to the layer below
