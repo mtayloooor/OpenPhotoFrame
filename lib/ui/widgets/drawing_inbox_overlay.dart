@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../domain/models/drawing.dart';
 import '../../infrastructure/services/drawing_service.dart';
+import 'drawing_background_view.dart';
 import 'drawing_painter.dart';
 
 /// A drawing that has arrived, full screen, played back the way it was drawn
 /// (fork feature). Reacting or tapping "Seen" moves on to the next one; until
-/// then it stays (and plays again every so often) over the photos.
+/// then it stays over the photos and plays again every two minutes. "Later"
+/// hides it for [DrawingService.laterFor], then it's back.
 class DrawingInboxOverlay extends StatefulWidget {
   const DrawingInboxOverlay({super.key, required this.service, required this.item});
 
@@ -24,11 +28,16 @@ class _DrawingInboxOverlayState extends State<DrawingInboxOverlay> with SingleTi
   bool _busy = false;
   String? _reacted;
   String? _error;
+  static const replayEvery = Duration(minutes: 2);
+  Timer? _replay;
 
   @override
   void initState() {
     super.initState();
     _load();
+    _replay = Timer.periodic(replayEvery, (_) {
+      if (mounted && !_busy) _play();
+    });
   }
 
   @override
@@ -92,6 +101,7 @@ class _DrawingInboxOverlayState extends State<DrawingInboxOverlay> with SingleTi
 
   @override
   void dispose() {
+    _replay?.cancel();
     _clock.dispose();
     super.dispose();
   }
@@ -120,6 +130,12 @@ class _DrawingInboxOverlayState extends State<DrawingInboxOverlay> with SingleTi
                 icon: const Icon(Icons.replay, color: Colors.white70, size: 28),
                 label: const Text('Play again', style: TextStyle(color: Colors.white70, fontSize: 20)),
               ),
+              const SizedBox(width: 6),
+              TextButton.icon(
+                onPressed: _busy ? null : () => s.later(item.id),
+                icon: const Icon(Icons.schedule, color: Colors.white70, size: 28),
+                label: const Text('Later', style: TextStyle(color: Colors.white70, fontSize: 20)),
+              ),
             ]),
           ),
           Expanded(
@@ -133,7 +149,7 @@ class _DrawingInboxOverlayState extends State<DrawingInboxOverlay> with SingleTi
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(8),
                           child: Stack(fit: StackFit.expand, children: [
-                            _background(d.background),
+                            DrawingBackgroundView(service: s, background: d.background),
                             CustomPaint(painter: PlaybackPainter(_timeline!, _ms)),
                             if (_reacted != null)
                               Center(child: Text(_reacted!, style: const TextStyle(fontSize: 160))),
@@ -181,15 +197,6 @@ class _DrawingInboxOverlayState extends State<DrawingInboxOverlay> with SingleTi
         ]),
       ),
     );
-  }
-
-  Widget _background(DrawingBackground bg) {
-    if (!bg.isPhoto) return ColoredBox(color: bg.color);
-    final local = widget.service.localPhoto(bg.path!);
-    if (local != null) return Image.file(local, fit: BoxFit.cover, cacheWidth: 1280);
-    final r = widget.service.remotePhoto(bg.path!);
-    return Image.network(r.url, headers: r.headers, fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFF111111)));
   }
 }
 

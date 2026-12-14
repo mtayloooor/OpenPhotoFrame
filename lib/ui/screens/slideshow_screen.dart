@@ -800,7 +800,13 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
           Positioned.fill(
             child: GestureDetector(
               behavior: HitTestBehavior.translucent,
+              // Drawings (fork): on a frame set up for them, any tap opens the drawing
+              // screen and a long press opens Settings (swipes still change photo).
               onTapUp: (details) {
+                if (drawings.enabled) {
+                  _openDraw();
+                  return;
+                }
                 final width = MediaQuery.of(context).size.width;
                 final dx = details.globalPosition.dx;
                 print("Tap detected at x=$dx (Screen width: $width)");
@@ -816,7 +822,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
                   _openSettings();
                 }
               },
-              onLongPress: drawings.enabled ? _openDraw : null,
+              onLongPress: _openSettings,
               onHorizontalDragEnd: (details) {
                 final velocity = details.primaryVelocity!;
                 print("Drag ended with velocity: $velocity");
@@ -832,25 +838,8 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
             ),
           ),
           
-          // Drawings (fork): the pen button, a notice when one of ours gets a
-          // reaction, and drawings that have arrived (over everything else)
-          if (drawings.enabled)
-            Positioned(
-              top: 16,
-              right: 16,
-              child: Material(
-                color: Colors.black38,
-                shape: const CircleBorder(),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: _openDraw,
-                  child: const Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Icon(Icons.edit, color: Colors.white70, size: 34),
-                  ),
-                ),
-              ),
-            ),
+          // Drawings (fork): a notice when one of ours gets a reaction, and drawings
+          // that have arrived (over everything else, until seen or put off with Later)
           if (_drawingNotice != null)
             Positioned(
               top: 24,
@@ -866,9 +855,9 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
                 ),
               ),
             ),
-          if (drawings.inbox.isNotEmpty && !_isDisplayOff)
+          if (drawings.inboxToShow.isNotEmpty && !_isDisplayOff)
             Positioned.fill(
-              child: DrawingInboxOverlay(service: drawings, item: drawings.inbox.first),
+              child: DrawingInboxOverlay(service: drawings, item: drawings.inboxToShow.first),
             ),
 
           // 5. Black overlay when display is "off" (for LCD displays)

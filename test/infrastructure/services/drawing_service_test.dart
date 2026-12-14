@@ -103,4 +103,32 @@ void main() {
     expect(s.sharedPathOf(File('/elsewhere/IMG_1.jpeg')), isNull);
     s.dispose();
   });
+
+  test('"Later" hides an unseen drawing from what is shown; history is newest first', () async {
+    final s = DrawingService(
+      documentsDirectory: () async => dir,
+      client: MockClient((req) async {
+        await Future.delayed(const Duration(milliseconds: 20));
+        if (req.url.path == '/v1/history') {
+          return http.Response(jsonEncode({'drawings': [
+            {'id': 'n', 'from': 'home', 'to': 'mum', 'createdAt': 2, 'reactions': []},
+            {'id': 'o', 'from': 'mum', 'to': 'home', 'createdAt': 1, 'reactions': [{'emoji': '❤️', 'at': 3}]},
+          ]}), 200, headers: {'content-type': 'application/json; charset=utf-8'});
+        }
+        return http.Response(jsonEncode({...state(1), 'inbox': [
+          {'id': 'x', 'from': 'home', 'to': 'mum', 'createdAt': 1, 'reactions': []},
+        ]}), 200, headers: {'content-type': 'application/json; charset=utf-8'});
+      }),
+    );
+    await s.start();
+    await Future.delayed(const Duration(milliseconds: 80));
+    expect(s.inboxToShow.map((d) => d.id), ['x']);
+    s.later('x');
+    expect(s.inbox.map((d) => d.id), ['x']);
+    expect(s.inboxToShow, isEmpty);
+    final h = await s.history();
+    expect(h.map((d) => d.id), ['n', 'o']);
+    expect(h.last.reactions.single.emoji, '❤️');
+    s.dispose();
+  });
 }

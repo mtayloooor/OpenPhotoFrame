@@ -52,6 +52,38 @@ class DrawingService extends ChangeNotifier {
   /// Drawings that have arrived and haven't been seen yet, oldest first.
   List<Drawing> get inbox => _inbox;
 
+  /// How long "Later" hides an unseen drawing before it comes back.
+  static const laterFor = Duration(minutes: 10);
+  final Map<String, DateTime> _later = {};
+  Timer? _laterTimer;
+
+  /// The unseen drawings to show now: the inbox without the ones put off with [later].
+  List<Drawing> get inboxToShow {
+    final now = DateTime.now();
+    return _inbox.where((d) => !(_later[d.id]?.isAfter(now) ?? false)).toList();
+  }
+
+  /// Hides an unseen drawing for [laterFor]; then it's shown again (until it's seen).
+  void later(String id) {
+    _later[id] = DateTime.now().add(laterFor);
+    _laterTimer?.cancel();
+    _laterTimer = Timer(laterFor + const Duration(seconds: 1), () {
+      _later.removeWhere((_, until) => !until.isAfter(DateTime.now()));
+      notifyListeners();
+    });
+    notifyListeners();
+  }
+
+  /// Every drawing to or from this frame, newest first (without strokes; [fetch] has them).
+  Future<List<Drawing>> history({int limit = 100}) async {
+    final r = await _client.get(_uri('/history', {'limit': '$limit'}), headers: _headers).timeout(const Duration(seconds: 30));
+    if (r.statusCode != 200) throw HttpException('history ${r.statusCode}');
+    final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+    return [for (final d in (j['drawings'] as List? ?? const [])) Drawing.fromJson(d as Map<String, dynamic>)];
+  }
+
+  final Map<String, Drawing> _cache = {};
+
   /// Short messages to show for a while, e.g. "Michael ❤️ your drawing".
   Stream<String> get notices => _notices.stream;
 
@@ -134,11 +166,14 @@ class DrawingService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// A drawing with its strokes.
-  Future<Drawing> fetch(String id) async {
+  /// A drawing with its strokes (kept for the history; reactions may be out of date).
+  Future<Drawing> fetch(String id, {bool cached = false}) async {
+    if (cached && _cache[id] != null) return _cache[id]!;
     final r = await _client.get(_uri('/drawings/$id'), headers: _headers).timeout(const Duration(seconds: 30));
     if (r.statusCode != 200) throw HttpException('drawing ${r.statusCode}');
-    return Drawing.fromJson(jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>);
+    final d = Drawing.fromJson(jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>);
+    _cache[id] = d;
+    return d;
   }
 
   Future<void> _post(String path, [Map<String, dynamic>? body]) async {
@@ -258,6 +293,7 @@ class DrawingService extends ChangeNotifier {
   @override
   void dispose() {
     _running = false;
+    _laterTimer?.cancel();
     _notices.close();
     _client.close();
     super.dispose();

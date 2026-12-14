@@ -5,16 +5,23 @@ import 'package:flutter/material.dart';
 import '../../domain/models/drawing.dart';
 import '../../infrastructure/services/drawing_service.dart';
 import '../widgets/drawing_painter.dart';
+import 'drawing_history_screen.dart';
 
 const _penColors = <Color>[
   Color(0xFF111111), Color(0xFFFFFFFF), Color(0xFFE53935), Color(0xFFFB8C00),
   Color(0xFFFDD835), Color(0xFF43A047), Color(0xFF1E88E5), Color(0xFF8E24AA),
 ];
 const _penWidths = <double>[3, 6, 12, 24]; // px on a 1280-wide area
+// Background colours for a blank page (same list as the dashboard's DrawPage.jsx).
+const _blankColors = <Color>[
+  Color(0xFFFFFFFF), Color(0xFFFDF6E3), Color(0xFFFFF3B0), Color(0xFFFDE2E4), Color(0xFFDBEAFE), Color(0xFFDCFCE7),
+  Color(0xFFEDE9FE), Color(0xFFD4D4D4), Color(0xFF2B2B2B), Color(0xFF111111), Color(0xFF1E3A5F), Color(0xFF1F3D2B),
+];
+bool _isDark(Color c) => c.computeLuminance() < 0.2;
 
 /// Draw something to send to the other frame (fork feature). Starts over [photo]
 /// (the photo on screen when it was opened) if it's one the server has too; the
-/// "Blank page" button swaps to a white page and back.
+/// "Background" button picks a colour for a blank page, or the photo again.
 class DrawScreen extends StatefulWidget {
   const DrawScreen({super.key, required this.service, this.photo});
 
@@ -47,6 +54,7 @@ class _DrawScreenState extends State<DrawScreen> {
   late Color _color;
   double _width = 6;
   late bool _onPhoto;
+  Color _blank = const Color(0xFFFFFFFF);
   String? _photoPath; // the photo's path in the shared folder
   bool _sending = false;
   String? _message;
@@ -114,7 +122,7 @@ class _DrawScreenState extends State<DrawScreen> {
     setState(() => _sending = true);
     final background = _onPhoto && _photoPath != null
         ? DrawingBackground.photo(_photoPath!)
-        : const DrawingBackground.blank(Color(0xFFFFFFFF));
+        : DrawingBackground.blank(_blank);
     final went = await widget.service.send(strokes: List.of(_done), background: background);
     if (!mounted) return;
     setState(() => _message = went
@@ -122,6 +130,65 @@ class _DrawScreenState extends State<DrawScreen> {
         : 'Saved. It will go to $other when the frame is back online.');
     await Future.delayed(Duration(milliseconds: went ? 1800 : 3500));
     if (mounted) Navigator.of(context).pop();
+  }
+
+  void _useBlank(Color c) => setState(() {
+        _onPhoto = false;
+        _blank = c;
+        if (_isDark(c) && _isDark(_color)) _color = const Color(0xFFFFFFFF);
+        if (!_isDark(c) && (_color == const Color(0xFFFFFFFF) || _color == c)) _color = const Color(0xFF111111);
+      });
+
+  Future<void> _pickBackground() async {
+    final photo = widget.photo;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF1A1A1A),
+      builder: (sheet) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('Background', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 16),
+          Wrap(spacing: 14, runSpacing: 14, children: [
+            if (_photoPath != null && photo != null)
+              GestureDetector(
+                onTap: () {
+                  setState(() => _onPhoto = true);
+                  Navigator.of(sheet).pop();
+                },
+                child: Container(
+                  width: 112,
+                  height: 70,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: _onPhoto ? const Color(0xFF7DD3FC) : Colors.white24, width: _onPhoto ? 5 : 1.5),
+                    image: DecorationImage(image: ResizeImage(FileImage(photo), width: 240), fit: BoxFit.cover),
+                  ),
+                ),
+              ),
+            for (final c in _blankColors)
+              GestureDetector(
+                onTap: () {
+                  _useBlank(c);
+                  Navigator.of(sheet).pop();
+                },
+                child: Container(
+                  width: 70,
+                  height: 70,
+                  decoration: BoxDecoration(
+                    color: c,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: !_onPhoto && c == _blank ? const Color(0xFF7DD3FC) : Colors.white24,
+                      width: !_onPhoto && c == _blank ? 5 : 1.5,
+                    ),
+                  ),
+                ),
+              ),
+          ]),
+        ]),
+      ),
+    );
   }
 
   @override
@@ -142,7 +209,7 @@ class _DrawScreenState extends State<DrawScreen> {
                 if (_onPhoto && photo != null)
                   Image.file(photo, fit: BoxFit.cover, cacheWidth: 1280, gaplessPlayback: true)
                 else
-                  const ColoredBox(color: Colors.white),
+                  ColoredBox(color: _blank),
                 RepaintBoundary(child: CustomPaint(painter: StrokesPainter(_done, _version))),
                 RepaintBoundary(
                   child: CustomPaint(painter: _LivePainter(_live, _liveTick)),
@@ -165,15 +232,15 @@ class _DrawScreenState extends State<DrawScreen> {
             child: Row(children: [
               _Pill(icon: Icons.close, label: 'Close', onTap: () => Navigator.of(context).pop()),
               const SizedBox(width: 10),
-              if (_photoPath != null)
-                _Pill(
-                  icon: _onPhoto ? Icons.crop_square : Icons.photo,
-                  label: _onPhoto ? 'Blank page' : 'Back to the photo',
-                  onTap: () => setState(() {
-                    _onPhoto = !_onPhoto;
-                    if (!_onPhoto && _color == const Color(0xFFFFFFFF)) _color = const Color(0xFF111111);
-                  }),
+              _Pill(icon: Icons.palette_outlined, label: 'Background', onTap: _pickBackground),
+              const SizedBox(width: 10),
+              _Pill(
+                icon: Icons.history,
+                label: 'History',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => DrawingHistoryScreen(service: widget.service)),
                 ),
+              ),
               const Spacer(),
               _Pill(
                 icon: Icons.send,

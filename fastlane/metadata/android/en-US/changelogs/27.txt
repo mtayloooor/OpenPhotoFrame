@@ -1,0 +1,4 @@
+Drawings: a history of every drawing both ways (tap one to watch it again)
+Drawings: pick a background colour for a blank page
+Drawings: tapping the photo opens drawing; a long press opens Settings; no pen button
+Drawings: an arrived drawing plays again every two minutes until seen; Later hides it for 10 minutes
