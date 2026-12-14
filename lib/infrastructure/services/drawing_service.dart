@@ -137,6 +137,8 @@ class DrawingService extends ChangeNotifier {
         _apply(jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>);
         if (!_online) {
           _online = true;
+          _displaySent = null;
+          unawaited(_sendDisplay());
           notifyListeners();
         }
         backoff = 5;
@@ -152,6 +154,30 @@ class DrawingService extends ChangeNotifier {
         if (!_running) return;
         backoff = (backoff * 2).clamp(5, 60);
       }
+    }
+  }
+
+  /// This frame's photo layout ('fit' | 'fill' | 'smart', blurred borders), so drawings sent here from the
+  /// dashboard show their photo the same way. Sent when it changes, and again after each (re)connection.
+  Map<String, dynamic>? _display;
+  String? _displaySent;
+
+  void reportDisplay(String fit, bool blur) {
+    _display = {'fit': fit, 'blur': blur};
+    if (_online) unawaited(_sendDisplay());
+  }
+
+  Future<void> _sendDisplay() async {
+    final d = _display;
+    if (d == null) return;
+    final key = jsonEncode(d);
+    if (key == _displaySent) return;
+    _displaySent = key;
+    try {
+      await _post('/display', d);
+    } catch (e) {
+      _displaySent = null;
+      _log.fine('display not sent: $e');
     }
   }
 
@@ -332,13 +358,17 @@ class DrawingPrefs {
   /// An unseen drawing comes back as a slide after this many photos.
   final int everyPhotos;
 
-  const DrawingPrefs({this.on = true, this.sound = true, this.volume = 0.6, this.everyPhotos = 5});
+  /// The pause on the finished drawing before it plays again, in ms.
+  final int holdMs;
 
-  DrawingPrefs copyWith({bool? on, bool? sound, double? volume, int? everyPhotos}) => DrawingPrefs(
+  const DrawingPrefs({this.on = true, this.sound = true, this.volume = 0.6, this.everyPhotos = 5, this.holdMs = 2000});
+
+  DrawingPrefs copyWith({bool? on, bool? sound, double? volume, int? everyPhotos, int? holdMs}) => DrawingPrefs(
         on: on ?? this.on,
         sound: sound ?? this.sound,
         volume: volume ?? this.volume,
         everyPhotos: everyPhotos ?? this.everyPhotos,
+        holdMs: holdMs ?? this.holdMs,
       );
 
   factory DrawingPrefs.fromJson(Map<String, dynamic> j) => DrawingPrefs(
@@ -346,7 +376,9 @@ class DrawingPrefs {
         sound: j['sound'] as bool? ?? true,
         volume: ((j['volume'] as num?)?.toDouble() ?? 0.6).clamp(0.0, 1.0),
         everyPhotos: ((j['every_photos'] as num?)?.toInt() ?? 5).clamp(1, 50),
+        holdMs: ((j['hold_ms'] as num?)?.toInt() ?? 2000).clamp(0, 10000),
       );
 
-  Map<String, dynamic> toJson() => {'on': on, 'sound': sound, 'volume': volume, 'every_photos': everyPhotos};
+  Map<String, dynamic> toJson() =>
+      {'on': on, 'sound': sound, 'volume': volume, 'every_photos': everyPhotos, 'hold_ms': holdMs};
 }

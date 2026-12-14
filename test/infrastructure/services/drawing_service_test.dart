@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:open_photo_frame/domain/models/drawing.dart';
 import 'package:open_photo_frame/infrastructure/services/drawing_service.dart';
+import 'package:open_photo_frame/ui/widgets/photo_slide.dart';
 
 void main() {
   late Directory dir;
@@ -143,7 +144,8 @@ void main() {
     final s = DrawingService(documentsDirectory: () async => dir, client: MockClient((_) async => http.Response('', 500)));
     await s.start();
     expect(s.enabled, isTrue);
-    await s.setPrefs(s.prefs.copyWith(on: false, everyPhotos: 3, volume: 0.2));
+    expect(s.prefs.holdMs, 2000);
+    await s.setPrefs(s.prefs.copyWith(on: false, everyPhotos: 3, volume: 0.2, holdMs: 1500));
     expect(s.enabled, isFalse);
     s.dispose();
     final t = DrawingService(documentsDirectory: () async => dir, client: MockClient((_) async => http.Response('', 500)));
@@ -152,6 +154,28 @@ void main() {
     expect(t.enabled, isFalse);
     expect(t.prefs.everyPhotos, 3);
     expect(t.prefs.volume, 0.2);
+    expect(t.prefs.holdMs, 1500);
     t.dispose();
+  });
+
+  test('a photo background keeps its fit and borders', () {
+    final a = DrawingBackground.fromJson({'type': 'photo', 'path': 'a.jpg', 'fit': 'contain', 'blur': false});
+    expect(a.contain, isTrue);
+    expect(a.blur, isFalse);
+    expect(a.toJson(), {'type': 'photo', 'path': 'a.jpg', 'fit': 'contain', 'blur': false});
+    final b = DrawingBackground.fromJson({'type': 'photo', 'path': 'b.jpg'}); // older drawings: cropped
+    expect(b.contain, isFalse);
+    expect(b.toJson()['fit'], 'cover');
+  });
+
+  test('photo layout decides whether a photo fills the drawing', () {
+    const area = 1.6;
+    expect(PhotoSlide.fills('fill', 0.75, area), isTrue);
+    expect(PhotoSlide.fills('fit', 1.5, area), isFalse);
+    expect(PhotoSlide.fills('smart', 1.5, area), isTrue); // 3:2 landscape
+    expect(PhotoSlide.fills('smart', 4 / 3, area), isTrue);
+    expect(PhotoSlide.fills('smart', 0.75, area), isFalse); // portrait
+    expect(PhotoSlide.fills('smart', 3.0, area), isFalse); // panorama
+    expect(PhotoSlide.fills('smart', null, area), isFalse);
   });
 }

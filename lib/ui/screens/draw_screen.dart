@@ -6,6 +6,7 @@ import '../../domain/models/drawing.dart';
 import '../../infrastructure/services/drawing_service.dart';
 import '../widgets/drawing_background_view.dart';
 import '../widgets/drawing_painter.dart';
+import '../widgets/photo_slide.dart';
 import 'drawing_history_screen.dart';
 
 const _penColors = <Color>[
@@ -23,11 +24,15 @@ bool _isDark(Color c) => c.computeLuminance() < 0.2;
 /// Draw something to send to the other frame (fork feature). Starts over [photo]
 /// (the photo on screen when it was opened) if it's one the server has too; the
 /// "Background" button picks a colour for a blank page, or the photo again.
+/// The photo sits the way the slideshow shows it ([photoFit], [blurBorders]),
+/// and the drawing is sent that way.
 class DrawScreen extends StatefulWidget {
-  const DrawScreen({super.key, required this.service, this.photo});
+  const DrawScreen({super.key, required this.service, this.photo, this.photoFit = 'fit', this.blurBorders = true});
 
   final DrawingService service;
   final File? photo;
+  final String photoFit;
+  final bool blurBorders;
 
   @override
   State<DrawScreen> createState() => _DrawScreenState();
@@ -59,6 +64,13 @@ class _DrawScreenState extends State<DrawScreen> {
   String? _photoPath; // the photo's path in the shared folder
   bool _sending = false;
   String? _message;
+  ImageProvider? _photoImage;
+  ImageStream? _photoStream;
+  ImageStreamListener? _photoListener;
+  double? _photoAspect; // width / height, once decoded
+
+  /// Whole photo (true) or cropped to fill, as the slideshow would show it.
+  bool get _contain => !PhotoSlide.fills(widget.photoFit, _photoAspect, drawingAspect);
 
   @override
   void initState() {
@@ -67,10 +79,20 @@ class _DrawScreenState extends State<DrawScreen> {
     _photoPath = p == null ? null : widget.service.sharedPathOf(p);
     _onPhoto = _photoPath != null;
     _color = _onPhoto ? const Color(0xFFE53935) : const Color(0xFF111111);
+    if (p != null) {
+      _photoImage = ResizeImage(FileImage(p), width: 1280, height: 1280, policy: ResizeImagePolicy.fit);
+      _photoStream = _photoImage!.resolve(ImageConfiguration.empty);
+      _photoListener = ImageStreamListener((info, _) {
+        final a = info.image.width / info.image.height;
+        if (mounted && a != _photoAspect) setState(() => _photoAspect = a);
+      }, onError: (_, _) {});
+      _photoStream!.addListener(_photoListener!);
+    }
   }
 
   @override
   void dispose() {
+    if (_photoStream != null && _photoListener != null) _photoStream!.removeListener(_photoListener!);
     _liveTick.dispose();
     super.dispose();
   }
@@ -122,7 +144,7 @@ class _DrawScreenState extends State<DrawScreen> {
     final other = widget.service.nameOf('home');
     setState(() => _sending = true);
     final background = _onPhoto && _photoPath != null
-        ? DrawingBackground.photo(_photoPath!, contain: true)
+        ? DrawingBackground.photo(_photoPath!, contain: _contain, blur: widget.blurBorders)
         : DrawingBackground.blank(_blank);
     final went = await widget.service.send(strokes: List.of(_done), background: background);
     if (!mounted) return;
@@ -209,8 +231,9 @@ class _DrawScreenState extends State<DrawScreen> {
               child: Stack(fit: StackFit.expand, children: [
                 if (_onPhoto && photo != null)
                   DrawingPhoto(
-                    image: ResizeImage(FileImage(photo), width: 1280, height: 1280, policy: ResizeImagePolicy.fit),
-                    contain: true,
+                    image: _photoImage!,
+                    contain: _contain,
+                    blur: widget.blurBorders,
                   )
                 else
                   ColoredBox(color: _blank),

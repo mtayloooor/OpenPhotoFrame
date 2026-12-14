@@ -1007,6 +1007,27 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
               ]),
             ),
             ListTile(
+              title: const Text('Pause at the end of each loop'),
+              subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(p.holdMs == 0
+                    ? 'No pause: it starts again straight away'
+                    : 'The finished drawing stays ${_secs(p.holdMs)} before it plays again'),
+                Slider(
+                  value: p.holdMs.clamp(0, 5000).toDouble(),
+                  min: 0,
+                  max: 5000,
+                  divisions: 10,
+                  label: _secs(p.holdMs),
+                  onChanged: p.on ? (v) => set(p.copyWith(holdMs: v.round())) : null,
+                ),
+              ]),
+            ),
+            const ListTile(
+              dense: true,
+              title: Text('Photos in drawings follow Photo layout'),
+              subtitle: Text('A drawing on a photo shows it the way the slideshow does (Slideshow › Photo layout), here and when it’s sent from the dashboard.'),
+            ),
+            ListTile(
               leading: Icon(s.online ? Icons.cloud_done : Icons.cloud_off),
               title: Text(s.online ? 'Connected to the drawing server' : 'Can’t reach the drawing server'),
               subtitle: const Text('Drawings wait on the frame until it can. The server is set up in drawings.json.'),
@@ -1015,6 +1036,12 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
         },
       ),
     ];
+  }
+
+  static String _secs(int ms) {
+    final s = ms / 1000;
+    final t = s == s.roundToDouble() ? s.toStringAsFixed(0) : s.toStringAsFixed(1);
+    return s == 1 ? '1 second' : '$t seconds';
   }
 
   // === SECTION PAGES ===

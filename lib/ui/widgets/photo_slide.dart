@@ -41,6 +41,23 @@ class PhotoSlide extends StatefulWidget {
     );
   }
 
+  /// Whether a photo of [photoAspect] (width / height; null while unknown) fills
+  /// a box of [boxAspect] under layout [fit], rather than showing whole.
+  static bool fills(String fit, double? photoAspect, double boxAspect) {
+    switch (fit) {
+      case 'fill':
+        return true;
+      case 'smart':
+        final photo = photoAspect;
+        if (photo == null || boxAspect <= 0) return false;
+        final sameOrientation = (photo >= 1) == (boxAspect >= 1);
+        final ratio = photo > boxAspect ? photo / boxAspect : boxAspect / photo;
+        return sameOrientation && ratio <= smartTolerance;
+      default:
+        return false;
+    }
+  }
+
   @override
   State<PhotoSlide> createState() => _PhotoSlideState();
 }
@@ -94,23 +111,9 @@ class _PhotoSlideState extends State<PhotoSlide> {
   }
 
   BoxFit get _boxFit {
-    switch (widget.fit) {
-      case 'fill':
-        return BoxFit.cover;
-      case 'smart':
-        final photo = _imageAspect;
-        final size = widget.screenSize;
-        if (photo == null || size.height == 0) return BoxFit.contain;
-        final screen = size.width / size.height;
-        final sameOrientation = (photo >= 1) == (screen >= 1);
-        final ratio = photo > screen ? photo / screen : screen / photo;
-        return sameOrientation && ratio <= PhotoSlide.smartTolerance
-            ? BoxFit.cover
-            : BoxFit.contain;
-      case 'fit':
-      default:
-        return BoxFit.contain;
-    }
+    final size = widget.screenSize;
+    final screen = size.height == 0 ? 0.0 : size.width / size.height;
+    return PhotoSlide.fills(widget.fit, _imageAspect, screen) ? BoxFit.cover : BoxFit.contain;
   }
 
   @override

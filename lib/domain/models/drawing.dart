@@ -65,15 +65,18 @@ class DrawingBackground {
   final Color color;
   final String? path;
 
-  /// For a photo: true shows all of it over a blurred fill (new drawings);
-  /// false crops it to fill the area (older drawings, so their strokes still line up).
+  /// For a photo: true shows all of it, with [blur] borders (a blurred copy) or
+  /// black ones; false crops it to fill the area. The sender picks it from the
+  /// receiving frame's photo layout setting; older drawings were cropped.
   final bool contain;
+  final bool blur;
 
   const DrawingBackground.blank(this.color)
       : type = 'blank',
         path = null,
-        contain = false;
-  const DrawingBackground.photo(String this.path, {this.contain = false})
+        contain = false,
+        blur = true;
+  const DrawingBackground.photo(String this.path, {this.contain = false, this.blur = true})
       : type = 'photo',
         color = const Color(0xFF111111);
 
@@ -81,13 +84,13 @@ class DrawingBackground {
 
   factory DrawingBackground.fromJson(Map<String, dynamic>? j) {
     if (j != null && j['type'] == 'photo' && j['path'] is String) {
-      return DrawingBackground.photo(j['path'] as String, contain: j['fit'] == 'contain');
+      return DrawingBackground.photo(j['path'] as String, contain: j['fit'] == 'contain', blur: j['blur'] != false);
     }
     return DrawingBackground.blank(parseHexColor(j?['color'] as String? ?? '#ffffff'));
   }
 
   Map<String, dynamic> toJson() => isPhoto
-      ? {'type': 'photo', 'path': path, if (contain) 'fit': 'contain'}
+      ? {'type': 'photo', 'path': path, 'fit': contain ? 'contain' : 'cover', if (contain && !blur) 'blur': false}
       : {'type': 'blank', 'color': colorToHex(color)};
 }
 

@@ -34,11 +34,11 @@ class DrawingInboxOverlay extends StatefulWidget {
 
   static const minLoops = 3;
   static const leadMs = 600; // before the first stroke
-  static const holdMs = 1000; // on the finished drawing, before it loops
+  // The pause on the finished drawing before it loops is the frame's setting (DrawingPrefs.holdMs).
   static const controlsFor = Duration(seconds: 6);
 
   /// How many loops a drawing [totalMs] long plays: at least [minLoops], and enough to last [minDuration].
-  static int loopsFor(int totalMs, Duration minDuration) {
+  static int loopsFor(int totalMs, Duration minDuration, int holdMs) {
     final cycle = leadMs + totalMs + holdMs;
     return math.max(minLoops, (minDuration.inMilliseconds / cycle).ceil());
   }
@@ -80,7 +80,7 @@ class _DrawingInboxOverlayState extends State<DrawingInboxOverlay> with TickerPr
         _drawing = d;
         _timeline = tl;
         _error = null;
-        _loopsNeeded = DrawingInboxOverlay.loopsFor(tl.total, widget.minDuration);
+        _loopsNeeded = DrawingInboxOverlay.loopsFor(tl.total, widget.minDuration, widget.service.prefs.holdMs);
       });
       if (widget.item.shownAt == null) widget.service.markShown(id);
       _ticker.start();
@@ -100,7 +100,7 @@ class _DrawingInboxOverlayState extends State<DrawingInboxOverlay> with TickerPr
     if (last != null && !_paused) {
       _elapsed += math.min((now - last).inMicroseconds / 1000.0, 100.0);
     }
-    final cycle = (DrawingInboxOverlay.leadMs + tl.total + DrawingInboxOverlay.holdMs).toDouble();
+    final cycle = (DrawingInboxOverlay.leadMs + tl.total + widget.service.prefs.holdMs).toDouble();
     final n = (_elapsed / cycle).floor();
     if (n > _loops) {
       _loops = n;

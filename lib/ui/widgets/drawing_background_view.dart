@@ -29,17 +29,18 @@ class DrawingBackgroundView extends StatelessWidget {
       image = ResizeImage(NetworkImage(r.url, headers: r.headers),
           width: cacheWidth, height: cacheWidth, policy: ResizeImagePolicy.fit);
     }
-    return DrawingPhoto(image: image, contain: bg.contain);
+    return DrawingPhoto(image: image, contain: bg.contain, blur: bg.blur);
   }
 }
 
-/// A photo filling its box: cropped ([contain] false), or whole over a blurred,
-/// darkened copy of itself ([contain] true).
+/// A photo filling its box: cropped ([contain] false), or whole ([contain] true)
+/// over a blurred, darkened copy of itself ([blur]) or black.
 class DrawingPhoto extends StatelessWidget {
-  const DrawingPhoto({super.key, required this.image, required this.contain});
+  const DrawingPhoto({super.key, required this.image, required this.contain, this.blur = true});
 
   final ImageProvider image;
   final bool contain;
+  final bool blur;
 
   Widget _img(BoxFit fit) => Image(
         image: image,
@@ -53,8 +54,11 @@ class DrawingPhoto extends StatelessWidget {
     if (!contain) return _img(BoxFit.cover);
     return ClipRect(
       child: Stack(fit: StackFit.expand, children: [
-        ImageFiltered(imageFilter: ImageFilter.blur(sigmaX: 20, sigmaY: 20), child: _img(BoxFit.cover)),
-        const ColoredBox(color: Color(0x66000000)),
+        if (blur) ...[
+          ImageFiltered(imageFilter: ImageFilter.blur(sigmaX: 20, sigmaY: 20), child: _img(BoxFit.cover)),
+          const ColoredBox(color: Color(0x66000000)),
+        ] else
+          const ColoredBox(color: Colors.black),
         _img(BoxFit.contain),
       ]),
     );

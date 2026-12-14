@@ -548,7 +548,15 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     if (!drawings.enabled) return;
     _timer?.cancel();
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => DrawScreen(service: drawings, photo: _currentPhoto?.file)),
+      MaterialPageRoute(builder: (_) {
+        final config = context.read<ConfigProvider>();
+        return DrawScreen(
+          service: drawings,
+          photo: _currentPhoto?.file,
+          photoFit: config.photoFit,
+          blurBorders: config.blurBorders,
+        );
+      }),
     ).then((_) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
       if (mounted) _startTimer();
@@ -766,6 +774,8 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     }
     final config = context.watch<ConfigProvider>();
     final drawings = context.watch<DrawingService>();
+    // Tell the server how photos show here, for drawings sent from the dashboard (sent only on a change).
+    drawings.reportDisplay(config.photoFit, config.blurBorders);
     
     // React to schedule config changes
     _updateDisplaySchedule(config);
