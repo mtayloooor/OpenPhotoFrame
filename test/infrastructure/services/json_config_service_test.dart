@@ -67,6 +67,18 @@ void main() {
     expect(service.screenBrightness, isNull);
   });
 
+  test('saves made at the same time all succeed', () async {
+    final service = createService();
+    await service.load();
+
+    service.screenBrightness = 0.4;
+    await Future.wait([service.save(), service.save(), service.save()]);
+
+    final saved = json.decode(await configFile().readAsString()) as Map;
+    expect(saved['screen_brightness'], 0.4);
+    expect(await File('${configFile().path}.tmp').exists(), isFalse);
+  });
+
   test('load falls back to backup when config is unreadable', () async {
     await configDirectory().create(recursive: true);
     await configFile().writeAsString('');

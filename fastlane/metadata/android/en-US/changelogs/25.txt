@@ -1,0 +1,2 @@
+- Leaving the app for Android's Settings no longer pulls the slideshow back a few seconds later
+- Settings saved at the same moment no longer fail

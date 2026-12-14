@@ -59,6 +59,10 @@ class JsonConfigService extends ConfigProvider {
   final Future<String> Function() _defaultConfigLoader;
   final Future<Directory> Function() _documentsDirectoryProvider;
   Map<String, dynamic> _config = {};
+
+  /// Saves run one at a time: two at once wrote the same .tmp file, and the
+  /// second rename failed ("Cannot rename file ... config.json.tmp").
+  Future<void> _writeQueue = Future.value();
   File? _configFile;
   ConfigLoadResult _lastLoadResult = const ConfigLoadResult.clean();
 
@@ -191,10 +195,15 @@ class JsonConfigService extends ConfigProvider {
   Future<void> _persistCurrentConfig({
     required File primaryFile,
     required File backupFile,
-  }) async {
-    final jsonString = const JsonEncoder.withIndent('  ').convert(_config);
-    await _writeConfigAtomically(primaryFile, jsonString);
-    await _writeConfigAtomically(backupFile, jsonString);
+  }) {
+    final write = _writeQueue.then((_) async {
+      final jsonString = const JsonEncoder.withIndent('  ').convert(_config);
+      await _writeConfigAtomically(primaryFile, jsonString);
+      await _writeConfigAtomically(backupFile, jsonString);
+    });
+    // The queue carries on after a failed write; the caller still sees the error.
+    _writeQueue = write.catchError((_) {});
+    return write;
   }
 
   Future<void> _writeConfigAtomically(File file, String jsonString) async {

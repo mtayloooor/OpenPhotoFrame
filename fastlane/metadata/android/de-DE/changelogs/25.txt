@@ -1,0 +1,2 @@
+- Beim Wechsel in die Android-Einstellungen kehrt die Diashow nicht mehr nach wenigen Sekunden zurück
+- Gleichzeitig gespeicherte Einstellungen schlagen nicht mehr fehl

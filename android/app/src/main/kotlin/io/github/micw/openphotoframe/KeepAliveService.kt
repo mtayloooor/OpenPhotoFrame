@@ -53,9 +53,13 @@ class KeepAliveService : Service() {
         val notification = buildNotification()
         startForeground(NOTIFICATION_ID, notification)
         
-        // Check if MainActivity needs to be restarted after a delay
-        // This happens when the service is restarted by Android after an OOM kill
-        restartScheduler.schedule()
+        // Reopen MainActivity only when Android restarted this service after killing
+        // the app (START_STICKY restarts pass a null intent). The app's own start
+        // calls pass an intent; reopening then pulled the app back over Android's
+        // Settings whenever it was left for another app.
+        if (intent == null) {
+            restartScheduler.schedule()
+        }
         
         // START_STICKY ensures the service is restarted if killed by the system
         return START_STICKY

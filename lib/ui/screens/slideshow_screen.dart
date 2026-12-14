@@ -813,8 +813,12 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
   }
 
   /// Initialize Keep Alive service based on config
+  /// Whether the keep-alive service was last started (true) or stopped (false).
+  bool? _keepAliveOn;
+
   Future<void> _initKeepAliveService() async {
     final config = context.read<ConfigProvider>();
+    _keepAliveOn = config.keepAliveEnabled;
     if (config.keepAliveEnabled) {
       await KeepAliveService.startService();
     }
@@ -848,13 +852,17 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
       display.setNormalBrightness(config.screenBrightness);
     }
 
+    // Start or stop the keep-alive service only when that setting changes. Every
+    // config save lands here (photo syncs, update checks), and restarting the
+    // service each time made it pull the app back over Android's Settings.
     final shouldRun = config.keepAliveEnabled;
-    
-    // Start or stop service based on config
-    if (shouldRun) {
-      KeepAliveService.startService();
-    } else {
-      KeepAliveService.stopService();
+    if (shouldRun != _keepAliveOn) {
+      _keepAliveOn = shouldRun;
+      if (shouldRun) {
+        KeepAliveService.startService();
+      } else {
+        KeepAliveService.stopService();
+      }
     }
   }
 }
