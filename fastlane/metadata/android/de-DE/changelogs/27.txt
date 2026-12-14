@@ -1,4 +1,4 @@
-Zeichnungen: Verlauf aller Zeichnungen in beide Richtungen (antippen zum erneuten Abspielen)
-Zeichnungen: Hintergrundfarbe für ein leeres Blatt wählen
-Zeichnungen: Tippen auf das Foto öffnet das Zeichnen; langes Drücken öffnet die Einstellungen
-Zeichnungen: eine neue Zeichnung wird alle zwei Minuten erneut abgespielt, bis sie gesehen wurde; Später blendet sie 10 Minuten aus
+- Zeichnungen: Verlauf aller Zeichnungen in beide Richtungen (antippen zum erneuten Abspielen)
+- Zeichnungen: Hintergrundfarbe für ein leeres Blatt wählen
+- Zeichnungen: Tippen auf das Foto öffnet das Zeichnen; langes Drücken öffnet die Einstellungen
+- Zeichnungen: eine neue Zeichnung wird alle zwei Minuten erneut abgespielt, bis sie gesehen wurde; Später blendet sie 10 Minuten aus
