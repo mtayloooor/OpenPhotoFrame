@@ -21,6 +21,9 @@ import '../widgets/clock_overlay.dart';
 import '../widgets/photo_info_overlay.dart';
 import '../../infrastructure/services/json_config_service.dart';
 import 'settings_screen.dart';
+import 'draw_screen.dart';
+import '../../infrastructure/services/drawing_service.dart';
+import '../widgets/drawing_inbox_overlay.dart';
 
 final _log = Logger('SlideshowScreen');
 final _geocodingService = GeocodingService();
@@ -84,6 +87,11 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
   String? _currentLocationName;
   String? _currentCaption; // From <photo name>.txt, read each time a photo is shown
 
+  // Drawings (fork): a short notice such as "Michael ❤️ your drawing"
+  String? _drawingNotice;
+  Timer? _drawingNoticeTimer;
+  StreamSubscription<String>? _drawingNoticeSub;
+
   @override
   void initState() {
     super.initState();
@@ -102,6 +110,14 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
       _initService();
       _initKeepAliveService();
       _showStartupConfigNoticeIfNeeded();
+      _drawingNoticeSub = context.read<DrawingService>().notices.listen((text) {
+        if (!mounted) return;
+        setState(() => _drawingNotice = text);
+        _drawingNoticeTimer?.cancel();
+        _drawingNoticeTimer = Timer(const Duration(seconds: 20), () {
+          if (mounted) setState(() => _drawingNotice = null);
+        });
+      });
       // Schedule init is now handled reactively in build() via _updateDisplaySchedule()
     });
   }
@@ -456,6 +472,19 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     });
   }
 
+  /// Draw something for the home frame, over the photo on screen (fork).
+  void _openDraw() {
+    final drawings = context.read<DrawingService>();
+    if (!drawings.enabled) return;
+    _timer?.cancel();
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => DrawScreen(service: drawings, photo: _currentPhoto?.file)),
+    ).then((_) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+      if (mounted) _startTimer();
+    });
+  }
+
   Future<void> _transitionTo(PhotoEntry photo, {SlideDirection? slideDirection}) async {
     // Increment transaction ID - this invalidates any pending transitions
     final myTransitionId = ++_transitionId;
@@ -635,6 +664,8 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     KeepAliveService.stopService();
     
     _timer?.cancel();
+    _drawingNoticeTimer?.cancel();
+    _drawingNoticeSub?.cancel();
     _photosSubscription?.cancel();
     _scheduleSubscription?.cancel();
     _scheduleTimer?.cancel();
@@ -662,6 +693,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
       _screenSize = physicalSize;
     }
     final config = context.watch<ConfigProvider>();
+    final drawings = context.watch<DrawingService>();
     
     // React to schedule config changes
     _updateDisplaySchedule(config);
@@ -784,6 +816,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
                   _openSettings();
                 }
               },
+              onLongPress: drawings.enabled ? _openDraw : null,
               onHorizontalDragEnd: (details) {
                 final velocity = details.primaryVelocity!;
                 print("Drag ended with velocity: $velocity");
@@ -799,6 +832,45 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
             ),
           ),
           
+          // Drawings (fork): the pen button, a notice when one of ours gets a
+          // reaction, and drawings that have arrived (over everything else)
+          if (drawings.enabled)
+            Positioned(
+              top: 16,
+              right: 16,
+              child: Material(
+                color: Colors.black38,
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: _openDraw,
+                  child: const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Icon(Icons.edit, color: Colors.white70, size: 34),
+                  ),
+                ),
+              ),
+            ),
+          if (_drawingNotice != null)
+            Positioned(
+              top: 24,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 16),
+                    decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(40)),
+                    child: Text(_drawingNotice!, style: const TextStyle(color: Colors.white, fontSize: 34)),
+                  ),
+                ),
+              ),
+            ),
+          if (drawings.inbox.isNotEmpty && !_isDisplayOff)
+            Positioned.fill(
+              child: DrawingInboxOverlay(service: drawings, item: drawings.inbox.first),
+            ),
+
           // 5. Black overlay when display is "off" (for LCD displays)
           // Uses IgnorePointer so touch events pass through to the layer below
           if (_isDisplayOff)

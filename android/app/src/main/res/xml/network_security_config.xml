@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drawings (fork): the home server's drawing service is plain HTTP inside Tailscale (WireGuard already
+     encrypts it), so cleartext is allowed to that one address only. Everything else keeps the default. -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">100.91.129.34</domain>
+    </domain-config>
+</network-security-config>

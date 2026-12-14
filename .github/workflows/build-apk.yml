@@ -264,3 +264,13 @@ jobs:
               });
               console.log(`Uploaded ${apkName}`);
             }
+
+      # Fork: dev builds (any branch, e.g. a manual run) keep their APKs as a run artifact for a week,
+      # so a branch can be tried on a frame (gh run download <id> -n apks) before it's released.
+      - name: Keep the APKs (dev builds)
+        if: env.RELEASE != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: build/app/outputs/flutter-apk/OpenPhotoFrame-*.apk
+          retention-days: 7

@@ -22,6 +22,7 @@ import 'infrastructure/services/photo_service.dart';
 import 'infrastructure/services/local_storage_provider.dart';
 import 'infrastructure/services/native_display_controller.dart';
 import 'infrastructure/services/update_service.dart';
+import 'infrastructure/services/drawing_service.dart';
 import 'infrastructure/repositories/hybrid_photo_repository.dart';
 import 'infrastructure/strategies/weighted_freshness_strategy.dart';
 import 'ui/dialogs/update_dialog.dart';
@@ -136,6 +137,12 @@ class OpenPhotoFrameApp extends StatelessWidget {
               storageProvider: storage,
             );
           },
+        ),
+
+        // Drawings to and from the home frame (fork; off unless drawings.json is set up)
+        ChangeNotifierProvider<DrawingService>(
+          lazy: false,
+          create: (_) => DrawingService()..start(),
         ),
 
         // Opt-in GitHub self-updater (no-op unless enabled in settings)
