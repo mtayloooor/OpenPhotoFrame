@@ -1,0 +1,2 @@
+- Zeichnungen: ein Foto in einer Zeichnung wird so gezeigt wie in der Diashow (Fotolayout: ganz, füllend oder smart; unscharfer oder schwarzer Rand), hier und in Zeichnungen vom Dashboard
+- Zeichnungen: die Pause am fertigen Bild vor der Wiederholung ist jetzt 2 Sekunden und einstellbar (Einstellungen › Zeichnungen)

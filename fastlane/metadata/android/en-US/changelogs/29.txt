@@ -1,0 +1,2 @@
+- Drawings: a photo in a drawing shows the way the slideshow shows it (Photo layout: whole, filling or smart; blurred or black borders), here and in drawings sent from the dashboard
+- Drawings: the pause on the finished drawing before it loops is now 2 seconds, and a setting (Settings › Drawings)
