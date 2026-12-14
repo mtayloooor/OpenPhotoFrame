@@ -92,7 +92,7 @@ void main() {
     );
     expect(ok, isTrue);
     expect(posted.length, 2);
-    expect(posted.first['background'], {'type': 'photo', 'path': 'IMG_1.jpeg'});
+    expect(posted.first['background'], {'type': 'photo', 'path': 'IMG_1.jpeg', 'fit': 'cover'});
     expect(await s.pendingCount(), 0);
     s.dispose();
   });
