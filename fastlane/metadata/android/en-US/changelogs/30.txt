@@ -1,0 +1,2 @@
+- Settings: the quick settings tiles are smaller and all fit on one row, under the brightness slider
+- Slide duration: from 1 minute up to 12 hours (1, 2, 5, 10, 15, 20, 30 and 45 min; 1, 1½, 3, 6 and 12 hours), or "Stay on one photo", which only changes photo when you swipe

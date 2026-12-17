@@ -30,6 +30,7 @@ import '../widgets/overlay_fonts.dart';
 import '../../domain/models/overlay_line_order.dart';
 import '../widgets/photo_info_overlay.dart';
 import 'package:permission_handler/permission_handler.dart';
+import '../slide_durations.dart';
 
 const PermissionRequestOption _devicePhotoPermissionRequest =
     PermissionRequestOption(
@@ -52,7 +53,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     minute: 0,
   );
 
-  late int _slideDurationMinutes;
+  late int _slideDurationSeconds;
   late double _transitionDurationSeconds;
   late bool _blurBorders;
   late String _photoFit;
@@ -158,7 +159,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     
     final config = context.read<ConfigProvider>();
-    _slideDurationMinutes = (config.slideDurationSeconds / 60).round().clamp(1, 15);
+    _slideDurationSeconds = config.slideDurationSeconds < 0 ? 600 : config.slideDurationSeconds;
     _transitionDurationSeconds = (config.transitionDurationMs / 1000.0).clamp(0.5, 5.0);
     _blurBorders = config.blurBorders;
     _photoFit = config.photoFit;
@@ -423,7 +424,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
 
   /// Copies every setting except the photo source and sync into the config.
   void _applyDisplaySettings(ConfigProvider config) {
-    config.slideDurationSeconds = _slideDurationMinutes * 60;
+    config.slideDurationSeconds = _slideDurationSeconds;
     config.transitionDurationMs = (_transitionDurationSeconds * 1000).round();
     config.blurBorders = _blurBorders;
     config.photoFit = _photoFit;
@@ -571,7 +572,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
       _buildSectionLink(
         _pageSlideshow,
         Icons.slideshow,
-        '$_slideDurationMinutes ${l10n.unitMinutes} · ${_layoutShortLabel()}',
+        '${slideDurationLabel(_slideDurationSeconds)} · ${_layoutShortLabel()}',
       ),
       _buildSectionLink(
         _pageClock,
@@ -840,25 +841,24 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
         onTap: _showGestures,
       ),
     ];
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 640 ? 4 : 2;
-        return Column(
-          children: [
-            _buildBrightnessControl(tile: true),
-            const SizedBox(height: 12),
-            GridView.count(
-              crossAxisCount: columns,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 1.0,
-              children: tiles,
-            ),
-          ],
-        );
-      },
+    // Brightness on its own row, then every tile in one row below it.
+    return Column(
+      children: [
+        _buildBrightnessControl(tile: true),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 124,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < tiles.length; i++) ...[
+                if (i > 0) const SizedBox(width: 10),
+                Expanded(child: tiles[i]),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -880,17 +880,17 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 8, 4),
+          padding: const EdgeInsets.fromLTRB(12, 10, 4, 0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, size: 36, color: foreground),
+              Icon(icon, size: 26, color: foreground),
               const Spacer(),
               Text(
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
                   color: foreground,
                   fontWeight: FontWeight.bold,
                 ),
@@ -899,13 +899,18 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                 value,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: foreground),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: foreground),
               ),
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   onPressed: () => page == null ? onTap() : _openPage(page),
-                  style: TextButton.styleFrom(foregroundColor: foreground),
+                  style: TextButton.styleFrom(
+                    foregroundColor: foreground,
+                    visualDensity: VisualDensity.compact,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
                   child: Text(AppLocalizations.of(context)!.details),
                 ),
               ),
@@ -1052,16 +1057,20 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
       const SizedBox(height: 16),
 
       // Slide Duration
+      // The steps are [slideDurationSteps]; a value saved by an older version that isn't one of them is kept
+      // (and shown) until the slider is moved.
       _buildSliderSetting(
         icon: Icons.timer,
         title: AppLocalizations.of(context)!.slideDuration,
-        value: _slideDurationMinutes.toDouble(),
-        min: 1,
-        max: 15,
-        divisions: 14,
-        unit: AppLocalizations.of(context)!.unitMinutes,
+        value: nearestSlideDurationStep(_slideDurationSeconds).toDouble(),
+        min: 0,
+        max: (slideDurationSteps.length - 1).toDouble(),
+        divisions: slideDurationSteps.length - 1,
+        unit: '',
+        formatValue: (_) => slideDurationLabel(_slideDurationSeconds),
         onChanged: (value) {
-          setState(() => _slideDurationMinutes = value.round());
+          final seconds = slideDurationSteps[value.round()];
+          if (seconds != _slideDurationSeconds) setState(() => _slideDurationSeconds = seconds);
         },
       ),
 

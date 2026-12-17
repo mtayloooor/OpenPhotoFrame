@@ -447,6 +447,8 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
   void _startTimer() {
     _timer?.cancel();
     final config = context.read<ConfigProvider>();
+    // 0 = "Don't change": the photo stays until it's swiped.
+    if (config.slideDurationSeconds <= 0) return;
     final slideDuration = Duration(seconds: config.slideDurationSeconds);
     _timer = Timer.periodic(slideDuration, (timer) {
       _nextSlide();
@@ -952,7 +954,8 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
                       key: ValueKey(_drawingSlide!.id),
                       service: drawings,
                       item: _drawingSlide!,
-                      minDuration: Duration(seconds: config.slideDurationSeconds),
+                      // As long as a slide, but never more than 15 minutes (slides can be hours long).
+                      minDuration: Duration(seconds: config.slideDurationSeconds.clamp(0, 900)),
                       onDone: _endDrawing,
                       onSwipe: (forward) => _endDrawing(advance: forward, swiped: true),
                     )
