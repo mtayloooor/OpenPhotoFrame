@@ -1541,7 +1541,7 @@ abstract class AppLocalizations {
   /// No description provided for @sectionAndroidSummary.
   ///
   /// In en, this message translates to:
-  /// **'Start on boot, updates, other apps'**
+  /// **'Start on boot, updates, restart, other apps'**
   String get sectionAndroidSummary;
 
   /// No description provided for @otherApps.

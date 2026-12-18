@@ -700,7 +700,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sectionPhotoSourceSummary => 'Where the photos come from';
 
   @override
-  String get sectionAndroidSummary => 'Start on boot, updates, other apps';
+  String get sectionAndroidSummary => 'Start on boot, updates, restart, other apps';
 
   @override
   String get otherApps => 'Other apps';

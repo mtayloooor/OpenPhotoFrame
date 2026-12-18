@@ -217,6 +217,16 @@ class FakeConfigProvider extends ChangeNotifier implements ConfigProvider {
   String get photoFit => 'fit';
   @override
   set photoFit(String value) {}
+
+  @override
+  String get photoOrder => 'smart_shuffle';
+  @override
+  set photoOrder(String value) {}
+
+  @override
+  bool get photoOrderReverse => false;
+  @override
+  set photoOrderReverse(bool value) {}
   @override
   String get photoDateFormat => 'full';
   @override

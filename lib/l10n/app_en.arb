@@ -321,7 +321,7 @@
   "moveUp": "Move up",
   "moveDown": "Move down",
   "sectionPhotoSourceSummary": "Where the photos come from",
-  "sectionAndroidSummary": "Start on boot, updates, other apps",
+  "sectionAndroidSummary": "Start on boot, updates, restart, other apps",
   "otherApps": "Other apps",
   "otherAppsWarning": "Opening one of these apps leaves the photo frame app. There is no way back to it from the frame itself, so the frame may need to be restarted (unplug it and plug it back in) to show photos again.",
   "openTailscale": "Open Tailscale",
