@@ -1,10 +1,9 @@
 # OpenPhotoFrame
 
 > **This is a fork** of [micw/OpenPhotoFrame](https://github.com/micw/OpenPhotoFrame) for one family photo frame.
-> It adds a photo layout setting (fit / fill / fill when the shape matches), date styles, captions from a `.txt`
-> file next to each photo, and reads the date from the photo's EXIF for device photos. Its releases are signed with
-> this fork's own key and its self-updater checks **this** repo's releases, so it can't update from (or be updated
-> by) the original app. Upstream is merged in by hand.
+> See [What this fork adds](#-what-this-fork-adds) for everything that differs from the original. Its releases are
+> signed with this fork's own key and its self-updater checks **this** repo's releases, so it can't update from (or be
+> updated by) the original app. Upstream is merged in by hand.
 
 <p align="center">
   <img src="assets/icon.png" alt="OpenPhotoFrame Icon" width="128" height="128">
@@ -13,6 +12,68 @@
 **Turn your old Android tablet into a beautiful digital photo frame.**
 
 OpenPhotoFrame is a free, open-source slideshow app that syncs photos from your private cloud (Nextcloud) or local storage. No ads, no subscriptions, no nag screens – just your photos.
+
+## 🍴 What this fork adds
+
+Everything below is in this fork only (version 1.13.0 onwards; the original was at 1.12.1 when it was forked in
+December 2026). Per-release notes are in [`fastlane/metadata/android/en-US/changelogs/`](fastlane/metadata/android/en-US/changelogs/).
+
+### New features
+
+**Slideshow**
+- **Photo layout:** *Whole photo* (as before, with blurred or black borders), *Fill screen* (crops the edges), or
+  *Fill when the shape matches* (fills when the photo's shape is close to the screen's, otherwise shows it whole).
+- **Photo order** (1.23.0): *Smart shuffle* (the original behaviour and the default), *Shuffle* (random, every photo
+  once before any repeats), *Date taken*, *File name* (numbers in order: IMG_2 before IMG_10), *Date added*, or
+  *Place* (photos taken within 25 km grouped, places nearest or furthest from the frame first). Each sequential
+  order has a direction. The frame's own location for *Place* is looked up from its internet connection (ipwho.is,
+  else ipapi.co, at most once a day and only while *Place* is chosen). The place in the order survives restarts.
+- **Slide duration** from 1 minute to 12 hours, or *Stay on one photo* (changes only on a swipe).
+- **Screen brightness** setting, with a slider in Quick settings (*Auto* follows the device's own brightness).
+
+**Photo information overlay**
+- **Captions** from a text file next to the photo (`photo.txt`, or `photo.jpg.txt`).
+- **Date styles:** 25 December 2024, Wednesday 25 December 2024, December 2024, 2024, 25/12/2024, or "5 years ago",
+  with an optional fallback to the file date when a photo has no EXIF date.
+- **Fonts:** Standard, Script, Serif, Handwriting, Rounded, Geometric and Modern (all bundled, OFL).
+- **Per-line text style:** size (XS–XL), bold, italic and underline for the caption and the date separately.
+- **Line order:** choose the order of the caption, date and place lines.
+- **Live preview** of the overlay on the Photo information settings page.
+
+**Settings**
+- **Quick settings** at the top: brightness, plus one-tap tiles for photo layout, photo info, clock, turning off at
+  night and gestures, each with a *Details* link.
+- **A page per section** (Slideshow, Clock, Photo information, Photo source, Display schedule, Android, Drawings).
+- **Saved as they change** (about half a second after each change), so the frame always matches what Settings shows.
+- **Open other apps** from the Android page: Tailscale, Syncthing and Android's Settings, after a warning.
+- **Device actions** (1.23.0): *Restart the app* and *Reboot the frame* (as device owner, or with root).
+- **Start on boot / Keep app running follow Android** (1.23.0): when the app is the default Home app, Android already
+  starts it at boot and reopens it if it closes, so both switches show as on and greyed out, marked *Set by Android*.
+
+**Drawings** (optional; only active when a `drawings.json` pointing at a drawings server is in the app's data folder)
+- Tap the photo to draw over it, or on a blank page in one of 12 colours, and send it to another frame through the
+  server. Drawings that arrive play back stroke by stroke in a loop with a chime, take reactions and a *Seen* button,
+  and come back as a slide every few photos until seen. A history lists every drawing both ways. Without
+  `drawings.json`, taps work as in the original.
+
+### Changed from the original
+
+- **Dates come from the photo's EXIF.** For device photos the original used MediaStore's create date, which on some
+  devices (seen on Android 8) is the date the file was indexed, so every photo showed the same date.
+- **Self-updates come from this fork's GitHub releases**, signed with this fork's key. A push to `master` with a new
+  `pubspec.yaml` version is released by GitHub Actions; any other push builds a side-by-side test APK
+  (`io.github.micw.openphotoframe.sidebyside`) in the *dev-latest* pre-release.
+- **Gestures:** with drawings set up, a tap draws and a long press opens Settings.
+- **Keep-alive** no longer pulls the slideshow back over Android's Settings (or another app) a few seconds after
+  leaving it.
+
+### Fixes
+
+- Opening Settings while Device Admin was missing switched *native screen off* off for good; it's now kept, and the
+  screen dims instead until Device Admin is back.
+- Two settings saves at the same moment could fail; saves now run one at a time.
+- Captions switched on show on the current photo straight away.
+- The first photo after a start was skipped (two were picked and only the second shown).
 
 ## ✨ Features
 
@@ -71,7 +132,7 @@ Then enable **Settings → Automatic updates → Install without confirmation**.
 adb shell dpm remove-active-admin io.github.micw.openphotoframe/.ScreenAdminReceiver
 ```
 
-> Updates only install over an existing app when signed with the same key. The project's reproducible builds ensure the GitHub APKs match the F-Droid signing key, so switching between them keeps your data.
+> Updates only install over an existing app when signed with the same key. In the original project the GitHub APKs match the F-Droid signing key; **this fork's releases use the fork's own key**, so they can only update an install of this fork.
 
 ## 🛠️ Development
 
