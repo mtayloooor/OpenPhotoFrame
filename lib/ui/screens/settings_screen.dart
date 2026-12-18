@@ -26,6 +26,9 @@ import '../../infrastructure/services/keep_alive_service.dart';
 import '../../infrastructure/services/app_launcher_service.dart';
 import '../../infrastructure/services/chime_service.dart';
 import '../../infrastructure/services/drawing_service.dart';
+import '../../infrastructure/services/device_control_service.dart';
+import '../../infrastructure/services/frame_location_service.dart';
+import '../../domain/photo_order.dart';
 import '../widgets/overlay_fonts.dart';
 import '../../domain/models/overlay_line_order.dart';
 import '../widgets/photo_info_overlay.dart';
@@ -67,6 +70,10 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
   late bool _deleteOrphanedFiles;
   late bool _autostartOnBoot;
   late bool _keepAliveEnabled;
+  late String _photoOrder;
+  late bool _photoOrderReverse;
+  // What Android itself does for the app (Home app etc.); null until read.
+  SystemLaunchInfo? _launchInfo;
   late bool _autoUpdateEnabled;
   late bool _autoUpdateSilent;
   bool _isDeviceOwner = false;
@@ -163,6 +170,8 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     _transitionDurationSeconds = (config.transitionDurationMs / 1000.0).clamp(0.5, 5.0);
     _blurBorders = config.blurBorders;
     _photoFit = config.photoFit;
+    _photoOrder = config.photoOrder;
+    _photoOrderReverse = config.photoOrderReverse;
     // Default sync type: app_folder on Android, local_folder on Desktop
     final defaultSyncType = Platform.isAndroid ? 'app_folder' : 'local_folder';
     _syncType = config.activeSourceType.isEmpty ? defaultSyncType : config.activeSourceType;
@@ -428,6 +437,8 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     config.transitionDurationMs = (_transitionDurationSeconds * 1000).round();
     config.blurBorders = _blurBorders;
     config.photoFit = _photoFit;
+    config.photoOrder = _photoOrder;
+    config.photoOrderReverse = _photoOrderReverse;
     config.autostartOnBoot = _autostartOnBoot;
     config.keepAliveEnabled = _keepAliveEnabled;
     config.autoUpdateEnabled = _autoUpdateEnabled;
@@ -527,7 +538,10 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
 
   void _openPage(String page) {
     setState(() => _page = page);
-    if (page == _pageAndroid) _loadOtherApps();
+    if (page == _pageAndroid) {
+      _loadOtherApps();
+      _loadLaunchInfo();
+    }
   }
 
   @override
@@ -1097,6 +1111,10 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
 
       const SizedBox(height: 8),
 
+      ..._buildPhotoOrderSettings(),
+
+      const SizedBox(height: 8),
+
       SwitchListTile(
         title: Text(AppLocalizations.of(context)!.blurBorders),
         subtitle: Text(AppLocalizations.of(context)!.blurBordersSubtitle),
@@ -1274,18 +1292,33 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
   List<Widget> _androidItems() {
     return [
       if (Platform.isAndroid && _deviceAdminEnabled) ..._buildDeviceAdminWarning(),
-      SwitchListTile(
-        title: Text(AppLocalizations.of(context)!.startOnBoot),
-        subtitle: Text(AppLocalizations.of(context)!.startOnBootSubtitle),
-        secondary: const Icon(Icons.power_settings_new),
-        value: _autostartOnBoot,
-        onChanged: (value) {
-          setState(() => _autostartOnBoot = value);
-        },
-      ),
+      // When Android itself starts the app (it's the Home app), the switch
+      // shows that, greyed out; the app's own setting is kept underneath.
+      _launchInfo?.systemStartsOnBoot == true
+          ? _buildSystemSetSwitch(
+              icon: Icons.power_settings_new,
+              title: AppLocalizations.of(context)!.startOnBoot,
+              explanation: AppLocalizations.of(context)!.startOnBootBySystem,
+            )
+          : SwitchListTile(
+              title: Text(AppLocalizations.of(context)!.startOnBoot),
+              subtitle: Text(AppLocalizations.of(context)!.startOnBootSubtitle),
+              secondary: const Icon(Icons.power_settings_new),
+              value: _autostartOnBoot,
+              onChanged: (value) {
+                setState(() => _autostartOnBoot = value);
+              },
+            ),
 
       const SizedBox(height: 8),
 
+      if (_launchInfo?.systemKeepsRunning == true)
+        _buildSystemSetSwitch(
+          icon: Icons.memory,
+          title: AppLocalizations.of(context)!.keepAppRunning,
+          explanation: AppLocalizations.of(context)!.keepAppRunningBySystem,
+        )
+      else
       SwitchListTile(
         title: Text(AppLocalizations.of(context)!.keepAppRunning),
         subtitle: Text(AppLocalizations.of(context)!.keepAppRunningSubtitle),
@@ -1321,8 +1354,211 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
       _buildAutoUpdateSection(),
 
       const SizedBox(height: 24),
+      _buildDeviceSection(),
+
+      const SizedBox(height: 24),
       _buildOtherAppsSection(),
     ];
+  }
+
+  // === START-UP AND DEVICE (Android page; fork) ===
+
+  Future<void> _loadLaunchInfo() async {
+    final info = await DeviceControlService.launchInfo();
+    if (mounted) setState(() => _launchInfo = info);
+  }
+
+  /// A switch that Android has already turned on: shown on and greyed out,
+  /// with why, instead of the app's own (unneeded) setting.
+  Widget _buildSystemSetSwitch({
+    required IconData icon,
+    required String title,
+    required String explanation,
+  }) {
+    final theme = Theme.of(context);
+    return SwitchListTile(
+      title: Row(
+        children: [
+          Flexible(child: Text(title)),
+          const SizedBox(width: 8),
+          Chip(
+            avatar: Icon(Icons.android, size: 16, color: theme.colorScheme.primary),
+            label: Text(AppLocalizations.of(context)!.setByAndroid),
+            labelStyle: theme.textTheme.labelSmall,
+            visualDensity: VisualDensity.compact,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+        ],
+      ),
+      subtitle: Text(explanation),
+      secondary: Icon(icon),
+      value: true,
+      onChanged: null,
+    );
+  }
+
+  Widget _buildDeviceSection() {
+    final l10n = AppLocalizations.of(context)!;
+    final canReboot = _launchInfo?.canReboot ?? false;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildSectionHeader(l10n.sectionDevice),
+        const SizedBox(height: 8),
+        ListTile(
+          leading: const Icon(Icons.restart_alt),
+          title: Text(l10n.restartApp),
+          subtitle: Text(l10n.restartAppSubtitle),
+          onTap: _restartApp,
+        ),
+        ListTile(
+          leading: const Icon(Icons.power_settings_new),
+          title: Text(l10n.rebootDevice),
+          subtitle: Text(
+            _launchInfo != null && !canReboot ? l10n.rebootDeviceUnavailable : l10n.rebootDeviceSubtitle,
+          ),
+          enabled: _launchInfo == null || canReboot,
+          onTap: _rebootDevice,
+        ),
+      ],
+    );
+  }
+
+  Future<bool> _confirmDeviceAction(String question, String action) async {
+    final l10n = AppLocalizations.of(context)!;
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(question),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(action),
+          ),
+        ],
+      ),
+    );
+    return go == true && mounted;
+  }
+
+  Future<void> _restartApp() async {
+    final l10n = AppLocalizations.of(context)!;
+    if (!await _confirmDeviceAction(l10n.restartAppConfirm, l10n.restartAction)) return;
+    // Keep what was changed here first.
+    await _saveSettings();
+    await DeviceControlService.restartApp();
+  }
+
+  Future<void> _rebootDevice() async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    if (!await _confirmDeviceAction(l10n.rebootDeviceConfirm, l10n.rebootAction)) return;
+    await _saveSettings();
+    final ok = await DeviceControlService.reboot();
+    if (!ok) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.rebootFailed)));
+    }
+  }
+
+  // === PHOTO ORDER (Slideshow page; fork) ===
+
+  List<Widget> _buildPhotoOrderSettings() {
+    final l10n = AppLocalizations.of(context)!;
+    final labels = {
+      PhotoOrder.smartShuffle: l10n.photoOrderSmartShuffle,
+      PhotoOrder.shuffle: l10n.photoOrderShuffle,
+      PhotoOrder.date: l10n.photoOrderDate,
+      PhotoOrder.name: l10n.photoOrderName,
+      PhotoOrder.added: l10n.photoOrderAdded,
+      PhotoOrder.location: l10n.photoOrderLocation,
+    };
+    final hints = {
+      PhotoOrder.smartShuffle: l10n.photoOrderSmartShuffleHint,
+      PhotoOrder.shuffle: l10n.photoOrderShuffleHint,
+      PhotoOrder.date: l10n.photoOrderDateHint,
+      PhotoOrder.name: l10n.photoOrderNameHint,
+      PhotoOrder.added: l10n.photoOrderAddedHint,
+      PhotoOrder.location: l10n.photoOrderLocationHint,
+    };
+    final directions = switch (_photoOrder) {
+      PhotoOrder.name => (l10n.orderAToZ, l10n.orderZToA),
+      PhotoOrder.location => (l10n.orderNearestFirst, l10n.orderFurthestFirst),
+      _ => (l10n.orderOldestFirst, l10n.orderNewestFirst),
+    };
+    return [
+      ListTile(
+        leading: const Icon(Icons.sort),
+        title: Text(l10n.photoOrder),
+        subtitle: Text(hints[_photoOrder] ?? ''),
+        trailing: DropdownButton<String>(
+          value: labels.containsKey(_photoOrder) ? _photoOrder : PhotoOrder.defaultOrder,
+          underline: const SizedBox(),
+          items: labels.entries
+              .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
+              .toList(),
+          onChanged: (value) {
+            if (value == null) return;
+            setState(() {
+              _photoOrder = value;
+              _photoOrderReverse = false;
+            });
+            if (value == PhotoOrder.location) {
+              context.read<FrameLocationService>().ensureFresh();
+            }
+          },
+        ),
+      ),
+      if (PhotoOrder.hasDirection(_photoOrder))
+        Padding(
+          padding: const EdgeInsets.fromLTRB(72, 0, 16, 8),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: SegmentedButton<bool>(
+              segments: [
+                ButtonSegment(value: false, label: Text(directions.$1)),
+                ButtonSegment(value: true, label: Text(directions.$2)),
+              ],
+              selected: {_photoOrderReverse},
+              showSelectedIcon: false,
+              onSelectionChanged: (selection) {
+                setState(() => _photoOrderReverse = selection.first);
+              },
+            ),
+          ),
+        ),
+      if (_photoOrder == PhotoOrder.location) _buildFrameLocationInfo(),
+    ];
+  }
+
+  Widget _buildFrameLocationInfo() {
+    final l10n = AppLocalizations.of(context)!;
+    final location = context.watch<FrameLocationService>();
+    final coords = location.location;
+    final String status;
+    if (coords != null) {
+      status = location.place ??
+          '${coords.latitude.toStringAsFixed(2)}, ${coords.longitude.toStringAsFixed(2)}';
+    } else if (location.busy || !location.attempted) {
+      status = l10n.frameLocationFinding;
+    } else {
+      status = l10n.frameLocationUnknown;
+    }
+    return ListTile(
+      contentPadding: const EdgeInsets.fromLTRB(72, 0, 16, 0),
+      dense: true,
+      title: Text(l10n.frameLocation),
+      subtitle: Text(status),
+      trailing: coords == null && !location.busy && location.attempted
+          ? TextButton(
+              onPressed: () => location.refresh(force: true),
+              child: Text(l10n.frameLocationRetry),
+            )
+          : null,
+    );
   }
 
   // === OTHER APPS (Android page) ===

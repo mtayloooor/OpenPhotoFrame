@@ -23,6 +23,13 @@ abstract class ConfigProvider extends ChangeNotifier {
 
   String get photoFit; // 'fit' (whole photo), 'fill' (cover, crops), 'smart' (fill when shapes match)
   set photoFit(String value);
+
+  // The order photos are shown in: one of PhotoOrder.all (domain/photo_order.dart)
+  String get photoOrder;
+  set photoOrder(String value);
+
+  bool get photoOrderReverse; // Newest / Z / furthest first instead of oldest / A / nearest
+  set photoOrderReverse(bool value);
   
   // Sync settings
   int get syncIntervalMinutes; // 0 = disabled, otherwise interval in minutes

@@ -786,4 +786,115 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get brightnessHint => 'Helligkeit, während Fotos angezeigt werden. Auto folgt der Helligkeitseinstellung des Geräts.';
+
+  @override
+  String get photoOrder => 'Fotoreihenfolge';
+
+  @override
+  String get photoOrderSmartShuffle => 'Intelligente Zufallsfolge';
+
+  @override
+  String get photoOrderShuffle => 'Zufällig';
+
+  @override
+  String get photoOrderDate => 'Aufnahmedatum';
+
+  @override
+  String get photoOrderName => 'Dateiname';
+
+  @override
+  String get photoOrderAdded => 'Hinzugefügt am';
+
+  @override
+  String get photoOrderLocation => 'Ort';
+
+  @override
+  String get photoOrderSmartShuffleHint => 'Zufällig. Neuere Fotos kommen öfter.';
+
+  @override
+  String get photoOrderShuffleHint => 'Zufällig, und jedes Foto kommt einmal, bevor sich eines wiederholt.';
+
+  @override
+  String get photoOrderDateHint => 'Nach dem Aufnahmedatum (dem Dateidatum, wenn das Foto keines hat).';
+
+  @override
+  String get photoOrderNameHint => 'Nach Dateiname, Zahlen der Größe nach (IMG_2 vor IMG_10).';
+
+  @override
+  String get photoOrderAddedHint => 'Danach, wann jedes Foto in den Ordner kam.';
+
+  @override
+  String get photoOrderLocationHint => 'Fotos vom selben Ort zusammen, nach der Entfernung des Orts vom Rahmen. Fotos ohne Ort kommen zuletzt.';
+
+  @override
+  String get orderOldestFirst => 'Älteste zuerst';
+
+  @override
+  String get orderNewestFirst => 'Neueste zuerst';
+
+  @override
+  String get orderAToZ => 'A → Z';
+
+  @override
+  String get orderZToA => 'Z → A';
+
+  @override
+  String get orderNearestFirst => 'Nächste zuerst';
+
+  @override
+  String get orderFurthestFirst => 'Entfernteste zuerst';
+
+  @override
+  String get frameLocation => 'Standort des Rahmens (aus seiner Internetverbindung)';
+
+  @override
+  String get frameLocationFinding => 'Wird gesucht …';
+
+  @override
+  String get frameLocationUnknown => 'Nicht gefunden. Orte werden gruppiert, aber in keiner bestimmten Reihenfolge.';
+
+  @override
+  String get frameLocationRetry => 'Erneut suchen';
+
+  @override
+  String get startOnBootBySystem => 'An: Diese App ist die Startbildschirm-App des Rahmens, daher öffnet Android sie beim Start. Dieser Schalter wird nicht gebraucht.';
+
+  @override
+  String get keepAppRunningBySystem => 'An: Android öffnet die Startbildschirm-App sofort wieder, wenn sie geschlossen wird. Dieser Schalter wird nicht gebraucht.';
+
+  @override
+  String get setByAndroid => 'Von Android festgelegt';
+
+  @override
+  String get sectionDevice => 'Gerät';
+
+  @override
+  String get restartApp => 'App neu starten';
+
+  @override
+  String get restartAppSubtitle => 'Schließt die Bilderrahmen-App und öffnet sie wieder.';
+
+  @override
+  String get restartAppConfirm => 'Bilderrahmen-App jetzt neu starten?';
+
+  @override
+  String get restartAction => 'Neu starten';
+
+  @override
+  String get rebootDevice => 'Rahmen neu starten';
+
+  @override
+  String get rebootDeviceSubtitle => 'Startet das ganze Gerät neu. Die Fotos sind nach ein, zwei Minuten wieder da.';
+
+  @override
+  String get rebootDeviceConfirm => 'Rahmen jetzt neu starten? Der Bildschirm ist ein, zwei Minuten dunkel.';
+
+  @override
+  String get rebootAction => 'Neu starten';
+
+  @override
+  String get rebootDeviceUnavailable => 'Android erlaubt dieser App keinen Neustart des Geräts (dafür muss sie Geräteinhaber sein oder Root haben).';
+
+  @override
+  String get rebootFailed => 'Der Rahmen konnte nicht neu gestartet werden.';
 }

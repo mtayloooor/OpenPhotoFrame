@@ -168,6 +168,10 @@ class HybridPhotoRepository implements PhotoRepository {
               file: file,
               date: stat.modified,  // File date for shuffle algorithm
               sizeBytes: stat.size,
+              // The status-change time is when the file was written here
+              // (copied or synced in); its modified time is usually kept from
+              // the original, so it isn't "added".
+              addedDate: stat.changed,
             ));
           }
         }
@@ -294,6 +298,8 @@ class HybridPhotoRepository implements PhotoRepository {
             file: file,
             date: asset.modifiedDateTime,  // File date for shuffle algorithm
             sizeBytes: asset.width * asset.height,  // Approximate size from dimensions
+            // MediaStore's create date is when the file was added to the index.
+            addedDate: asset.createDateTime,
           );
           newPhotos.add(entry);
         }

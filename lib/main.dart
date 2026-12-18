@@ -12,6 +12,7 @@ import 'domain/interfaces/sync_provider.dart';
 import 'domain/interfaces/storage_provider.dart';
 import 'domain/interfaces/photo_repository.dart';
 import 'domain/interfaces/display_controller.dart';
+import 'domain/photo_order.dart';
 import 'infrastructure/services/app_initializer.dart';
 import 'infrastructure/services/json_config_service.dart';
 import 'infrastructure/services/exif_metadata_provider.dart';
@@ -24,7 +25,10 @@ import 'infrastructure/services/native_display_controller.dart';
 import 'infrastructure/services/update_service.dart';
 import 'infrastructure/services/drawing_service.dart';
 import 'infrastructure/repositories/hybrid_photo_repository.dart';
-import 'infrastructure/strategies/weighted_freshness_strategy.dart';
+import 'infrastructure/services/file_playlist_state_store.dart';
+import 'infrastructure/services/frame_location_service.dart';
+import 'infrastructure/services/photo_metadata_indexer.dart';
+import 'infrastructure/strategies/photo_order_strategy.dart';
 import 'ui/dialogs/update_dialog.dart';
 import 'ui/screens/slideshow_screen.dart';
 
@@ -85,8 +89,9 @@ class OpenPhotoFrameApp extends StatelessWidget {
         Provider<MetadataProvider>(
           create: (_) => ExifMetadataProvider(),
         ),
-        Provider<PlaylistStrategy>(
-          create: (_) => WeightedFreshnessStrategy(),
+        // The frame's rough location, for the "place" photo order (fork)
+        ChangeNotifierProvider<FrameLocationService>(
+          create: (_) => FrameLocationService()..restore(),
         ),
         Provider<DisplayController>(
           create: (_) => NativeDisplayController(),
@@ -102,6 +107,35 @@ class OpenPhotoFrameApp extends StatelessWidget {
                 configProvider: config,
               ),
           dispose: (_, repo) => repo.dispose(),
+        ),
+
+        // Reads every photo's date taken and GPS for the orders that need them (fork)
+        ProxyProvider<PhotoRepository, PhotoMetadataIndexer>(
+          update: (_, repo, previous) =>
+              previous ?? PhotoMetadataIndexer(repository: repo),
+          dispose: (_, indexer) => indexer.dispose(),
+        ),
+
+        // The photo order chosen in Settings → Slideshow (fork)
+        Provider<PlaylistStrategy>(
+          create: (context) {
+            final config = context.read<ConfigProvider>();
+            final frameLocation = context.read<FrameLocationService>();
+            final indexer = context.read<PhotoMetadataIndexer>();
+            return PhotoOrderStrategy(
+              settings: () {
+                final order = config.photoOrder;
+                if (order == PhotoOrder.location) frameLocation.ensureFresh();
+                return PhotoOrderSettings(
+                  order: order,
+                  reverse: config.photoOrderReverse,
+                  origin: frameLocation.location,
+                );
+              },
+              onNeedsMetadata: indexer.ensureIndexed,
+              store: FilePlaylistStateStore(),
+            );
+          },
         ),
         
         // 2. Application Services (Dependent on Infrastructure)

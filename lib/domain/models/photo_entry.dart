@@ -5,6 +5,9 @@ class PhotoEntry {
   /// File modification date - used for shuffle algorithm
   final DateTime date;
   final int sizeBytes;
+  /// When the photo arrived in its folder or album, if known (for the
+  /// "date added" photo order). Falls back to [date].
+  final DateTime? addedDate;
   
   // EXIF metadata - loaded lazily when photo is displayed
   // null = not yet loaded, use _exifLoaded to check if loading was attempted
@@ -21,6 +24,7 @@ class PhotoEntry {
     required this.file,
     required this.date,
     required this.sizeBytes,
+    this.addedDate,
   });
 
   /// Returns true if EXIF data has been loaded (or attempted to load)

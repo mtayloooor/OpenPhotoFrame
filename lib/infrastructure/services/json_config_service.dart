@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../domain/interfaces/config_provider.dart';
 import '../../domain/models/overlay_text_style.dart';
 import '../../domain/models/overlay_line_order.dart';
+import '../../domain/photo_order.dart';
 
 enum ConfigLoadState {
   clean,
@@ -290,6 +291,22 @@ class JsonConfigService extends ConfigProvider {
   @override
   set photoFit(String value) {
     _config['photo_fit'] = value;
+  }
+
+  @override
+  String get photoOrder => PhotoOrder.normalize(_config['photo_order']);
+
+  @override
+  set photoOrder(String value) {
+    _config['photo_order'] = value;
+  }
+
+  @override
+  bool get photoOrderReverse => _config['photo_order_reverse'] == true;
+
+  @override
+  set photoOrderReverse(bool value) {
+    _config['photo_order_reverse'] = value;
   }
 
 

@@ -397,6 +397,8 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     }
   }
 
+  bool _startupPhotoChosen = false;
+
   Future<void> _initService() async {
     final service = context.read<PhotoService>();
     
@@ -416,6 +418,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
         // Current photo is gone (or we have none) - try to get a new one
         final next = photoService.nextPhoto();
         if (next != null) {
+          _startupPhotoChosen = true;
           _transitionTo(next);
           _startTimer();
         } else if (_currentPhoto != null) {
@@ -430,7 +433,10 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
 
     await service.initialize();
     
-    // Initial check
+    // Initial check. The first scan may already have picked one (above);
+    // picking another would skip it unseen, which matters for orders that
+    // show every photo once (fork).
+    if (_startupPhotoChosen) return;
     final firstPhoto = service.nextPhoto();
     if (mounted) {
       if (firstPhoto != null) {

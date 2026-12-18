@@ -17,6 +17,7 @@ class MainActivity : FlutterActivity() {
     private lateinit var updaterHandler: UpdaterHandler
     private lateinit var appLauncherHandler: AppLauncherHandler
     private lateinit var chimeHandler: ChimeHandler
+    private lateinit var deviceControlHandler: DeviceControlHandler
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,6 +56,9 @@ class MainActivity : FlutterActivity() {
 
         chimeHandler = ChimeHandler(this)
         chimeHandler.configureChannel(flutterEngine)
+
+        deviceControlHandler = DeviceControlHandler(this)
+        deviceControlHandler.configureChannel(flutterEngine)
     }
 
     override fun onStart() {

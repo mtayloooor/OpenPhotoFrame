@@ -780,4 +780,115 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get brightnessHint => 'Brightness while the photos show. Auto follows the frame\'s own brightness setting.';
+
+  @override
+  String get photoOrder => 'Photo order';
+
+  @override
+  String get photoOrderSmartShuffle => 'Smart shuffle';
+
+  @override
+  String get photoOrderShuffle => 'Shuffle';
+
+  @override
+  String get photoOrderDate => 'Date taken';
+
+  @override
+  String get photoOrderName => 'File name';
+
+  @override
+  String get photoOrderAdded => 'Date added';
+
+  @override
+  String get photoOrderLocation => 'Place';
+
+  @override
+  String get photoOrderSmartShuffleHint => 'Random. Newer photos come up more often.';
+
+  @override
+  String get photoOrderShuffleHint => 'Random, and every photo is shown once before any repeats.';
+
+  @override
+  String get photoOrderDateHint => 'By the date each photo was taken (the file\'s date if the photo has none).';
+
+  @override
+  String get photoOrderNameHint => 'By file name, with numbers in order (IMG_2 before IMG_10).';
+
+  @override
+  String get photoOrderAddedHint => 'By when each photo arrived in the folder.';
+
+  @override
+  String get photoOrderLocationHint => 'Photos from the same place together, by the place\'s distance from the frame. Photos without a location come last.';
+
+  @override
+  String get orderOldestFirst => 'Oldest first';
+
+  @override
+  String get orderNewestFirst => 'Newest first';
+
+  @override
+  String get orderAToZ => 'A → Z';
+
+  @override
+  String get orderZToA => 'Z → A';
+
+  @override
+  String get orderNearestFirst => 'Nearest first';
+
+  @override
+  String get orderFurthestFirst => 'Furthest first';
+
+  @override
+  String get frameLocation => 'Frame location (from its internet connection)';
+
+  @override
+  String get frameLocationFinding => 'Looking it up…';
+
+  @override
+  String get frameLocationUnknown => 'Couldn\'t be found, so places are grouped but in no particular order.';
+
+  @override
+  String get frameLocationRetry => 'Look up again';
+
+  @override
+  String get startOnBootBySystem => 'On: this app is the frame\'s Home app, so Android opens it at start-up. This switch isn\'t needed.';
+
+  @override
+  String get keepAppRunningBySystem => 'On: Android reopens the Home app straight away if it closes. This switch isn\'t needed.';
+
+  @override
+  String get setByAndroid => 'Set by Android';
+
+  @override
+  String get sectionDevice => 'Device';
+
+  @override
+  String get restartApp => 'Restart the app';
+
+  @override
+  String get restartAppSubtitle => 'Closes the photo frame app and opens it again.';
+
+  @override
+  String get restartAppConfirm => 'Restart the photo frame app now?';
+
+  @override
+  String get restartAction => 'Restart';
+
+  @override
+  String get rebootDevice => 'Reboot the frame';
+
+  @override
+  String get rebootDeviceSubtitle => 'Restarts the whole device. The photos are back in a minute or two.';
+
+  @override
+  String get rebootDeviceConfirm => 'Reboot the frame now? The screen goes dark for a minute or two.';
+
+  @override
+  String get rebootAction => 'Reboot';
+
+  @override
+  String get rebootDeviceUnavailable => 'Android doesn\'t let this app reboot the device (it needs to be the device owner, or root).';
+
+  @override
+  String get rebootFailed => 'The frame couldn\'t be rebooted.';
 }

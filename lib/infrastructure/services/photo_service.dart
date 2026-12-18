@@ -81,6 +81,13 @@ class PhotoService extends ChangeNotifier {
     if (_isInitialized) return;
     _log.info("Initializing PhotoService...");
     
+    // Carry on with the photo order where it was before the restart (fork).
+    // Before the repository, whose first scan already asks for a photo.
+    final strategy = _playlistStrategy;
+    if (strategy is PersistentPlaylistStrategy) {
+      await (strategy as PersistentPlaylistStrategy).restoreState();
+    }
+
     // 1. Initialize Repository (Load local photos)
     await _repository.initialize();
     

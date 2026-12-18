@@ -1,0 +1,4 @@
+- Photo order (Settings > Slideshow): smart shuffle (as before), shuffle where every photo shows once before any repeats, date taken, file name, date added, or place (photos from the same place together, nearest or furthest from the frame first). Each has a direction: oldest or newest first, A to Z or Z to A
+- Start on boot and Keep app running now show when Android already does it: if this app is the Home app, both show as on, greyed out, with why
+- Settings > Android > Device: restart the app, or reboot the frame
+- The first photo after a start is no longer skipped

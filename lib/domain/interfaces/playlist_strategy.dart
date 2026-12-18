@@ -12,3 +12,15 @@ abstract class PlaylistStrategy {
   /// Returns a human readable name (e.g. "Smart Shuffle")
   String get name;
 }
+
+/// A strategy that keeps its place across app restarts (fork). PhotoService
+/// calls [restoreState] once before asking for the first photo.
+abstract class PersistentPlaylistStrategy {
+  Future<void> restoreState();
+}
+
+/// Where a [PersistentPlaylistStrategy] keeps its state.
+abstract class PlaylistStateStore {
+  Future<Map<String, dynamic>?> load();
+  Future<void> save(Map<String, dynamic> state);
+}

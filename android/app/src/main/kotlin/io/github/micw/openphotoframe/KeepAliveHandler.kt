@@ -54,11 +54,7 @@ class KeepAliveHandler(private val context: Context) {
     /**
      * Check if the Keep Alive Service is currently running.
      */
-    private fun isServiceRunning(): Boolean {
-        // Simple check - in a real implementation you might want to track this in SharedPreferences
-        // For now we rely on the fact that starting an already running service is idempotent
-        return false // Will be updated when we track state
-    }
+    private fun isServiceRunning(): Boolean = isKeepAliveRunning(context)
 
     /**
      * Start the Keep Alive foreground service.
