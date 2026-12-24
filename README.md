@@ -71,6 +71,8 @@ December 2026). Per-release notes are in [`fastlane/metadata/android/en-US/chang
 
 ### Fixes
 
+- With *Device photos*, photos added, removed or changed while the app was running only showed after a restart; they
+  now join (or leave) the slideshow within a few seconds, without disturbing the photo on screen.
 - Opening Settings while Device Admin was missing switched *native screen off* off for good; it's now kept, and the
   screen dims instead until Device Admin is back.
 - Two settings saves at the same moment could fail; saves now run one at a time.

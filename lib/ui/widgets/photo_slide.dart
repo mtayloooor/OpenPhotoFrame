@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../domain/models/photo_entry.dart';
@@ -29,12 +28,12 @@ class PhotoSlide extends StatefulWidget {
 
   /// Creates a ResizeImage provider optimized for the screen size.
   /// This significantly speeds up decoding on slower devices.
-  static ImageProvider createOptimizedProvider(File file, Size screenSize) {
+  static ImageProvider createOptimizedProvider(PhotoEntry photo, Size screenSize) {
     // Use the larger dimension to ensure the image covers the screen
     // Adding some buffer for quality (1.2x)
     final targetSize = (screenSize.longestSide * 1.2).toInt();
     return ResizeImage(
-      FileImage(file),
+      _PhotoFileImage(photo.file, photo.date),
       width: targetSize,
       height: targetSize,
       policy: ResizeImagePolicy.fit,
@@ -78,6 +77,7 @@ class _PhotoSlideState extends State<PhotoSlide> {
   void didUpdateWidget(PhotoSlide oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.photo.file.path != widget.photo.file.path ||
+        oldWidget.photo.date != widget.photo.date ||
         oldWidget.screenSize != widget.screenSize) {
       _stopListening();
       _imageAspect = null;
@@ -87,7 +87,7 @@ class _PhotoSlideState extends State<PhotoSlide> {
 
   void _setUp() {
     // Use ResizeImage for faster decoding - loads image at screen resolution
-    _imageProvider = PhotoSlide.createOptimizedProvider(widget.photo.file, widget.screenSize);
+    _imageProvider = PhotoSlide.createOptimizedProvider(widget.photo, widget.screenSize);
     // The aspect ratio is only needed for 'smart'; the decoded image is
     // shared with the Image widgets through the image cache.
     _stream = _imageProvider.resolve(ImageConfiguration.empty);
@@ -158,4 +158,19 @@ class _PhotoSlideState extends State<PhotoSlide> {
       ],
     );
   }
+}
+
+/// A [FileImage] that also goes by the file's date, so a photo replaced under
+/// the same name isn't shown from the image cache as it was before.
+class _PhotoFileImage extends FileImage {
+  const _PhotoFileImage(super.file, this.date);
+
+  final DateTime date;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _PhotoFileImage && super == other && other.date == date;
+
+  @override
+  int get hashCode => Object.hash(super.hashCode, date);
 }

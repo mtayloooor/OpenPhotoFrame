@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
 import 'package:photo_manager/photo_manager.dart';
 
@@ -35,15 +36,36 @@ class HybridPhotoRepository implements PhotoRepository {
   
   // MediaStore mode resources
   String? _selectedAlbumId;
-  bool _mediaStoreListenerRegistered = false;
+  bool _watchingMediaStore = false;
+  Future<void> _watchChange = Future.value(); // starts and stops, one at a time
+  Timer? _mediaChangeTimer;
+  DateTime? _firstMediaChange; // of the burst being waited out
+  Future<void>? _mediaScan; // the running scan, if any
+  bool _mediaScanAgain = false;
+
+  /// Goes up when the source or album changes, and on dispose, so that a scan
+  /// still running for the old one is thrown away.
+  int _generation = 0;
+  bool _disposed = false;
+
+  /// How long MediaStore has to be quiet before the photos are read again. One
+  /// file causes several notifications, and a sync can deliver many files.
+  final Duration _mediaChangeDelay;
+
+  /// The longest a steady stream of changes can put that off.
+  final Duration _mediaChangeMaxDelay;
 
   HybridPhotoRepository({
     required StorageProvider storageProvider,
     required MetadataProvider metadataProvider,
     required ConfigProvider configProvider,
+    Duration mediaChangeDelay = const Duration(seconds: 3),
+    Duration mediaChangeMaxDelay = const Duration(seconds: 30),
   })  : _storageProvider = storageProvider,
         _metadataProvider = metadataProvider,
-        _config = configProvider;
+        _config = configProvider,
+        _mediaChangeDelay = mediaChangeDelay,
+        _mediaChangeMaxDelay = mediaChangeMaxDelay;
 
   @override
   List<PhotoEntry> get photos => List.unmodifiable(_photos);
@@ -75,22 +97,30 @@ class HybridPhotoRepository implements PhotoRepository {
   
   /// Clean up all resources (watchers, listeners)
   Future<void> _cleanup() async {
+    // Stop MediaStore notifications, and drop any scan under way
+    _generation++;
+    _mediaScanAgain = false;
+    _cancelMediaChangeTimer();
+    final stopped = _setWatchingMediaStore(false);
+
     // Stop FileSystem watcher
     await _dirWatcher?.cancel();
     _dirWatcher = null;
-    
-    // Remove MediaStore listener
-    if (_mediaStoreListenerRegistered) {
-      PhotoManager.removeChangeCallback(_onMediaStoreChanged);
-      _mediaStoreListenerRegistered = false;
-    }
+
+    await stopped;
   }
   
   /// Scan photos based on current configuration
   Future<void> _scan() async {
     if (_useMediaStore) {
+      final generation = _generation;
+      // Before the scan, so that nothing added during it is missed.
+      await _setWatchingMediaStore(true);
+      if (generation != _generation) return;
       await _scanMediaStore();
-      _setupMediaStoreListener();
+      // Again in case it was refused before the scan asked for the permission
+      // (does nothing if it's already on).
+      if (generation == _generation) await _setWatchingMediaStore(true);
     } else {
       await _scanFileSystem();
       _setupFileWatcher();
@@ -190,24 +220,89 @@ class HybridPhotoRepository implements PhotoRepository {
   // MediaStore Mode (Device Photos)
   // ============================================================
   
-  void _setupMediaStoreListener() {
-    if (!_mediaStoreListenerRegistered) {
-      PhotoManager.addChangeCallback(_onMediaStoreChanged);
-      _mediaStoreListenerRegistered = true;
+  /// Turns MediaStore's change notifications on or off. Adding the callback
+  /// isn't enough: photo_manager only listens to Android between
+  /// startChangeNotify and stopChangeNotify.
+  Future<void> _setWatchingMediaStore(bool on) {
+    return _watchChange = _watchChange.then((_) async {
+      if (on == _watchingMediaStore) return;
+      try {
+        if (on) {
+          PhotoManager.addChangeCallback(_onMediaStoreChanged);
+          await PhotoManager.startChangeNotify();
+          _watchingMediaStore = true;
+        } else {
+          _watchingMediaStore = false;
+          PhotoManager.removeChangeCallback(_onMediaStoreChanged);
+          await PhotoManager.stopChangeNotify();
+        }
+      } catch (e) {
+        if (on) PhotoManager.removeChangeCallback(_onMediaStoreChanged);
+        _log.warning("Could not turn MediaStore notifications ${on ? 'on' : 'off'}", e);
+      }
+    });
+  }
+
+  void _cancelMediaChangeTimer() {
+    _mediaChangeTimer?.cancel();
+    _mediaChangeTimer = null;
+    _firstMediaChange = null;
+  }
+
+  /// Waits for a burst of changes to end, then reads the photos again.
+  void _onMediaStoreChanged(MethodCall call) {
+    if (_disposed || !_useMediaStore) return;
+    final now = DateTime.now();
+    final first = _firstMediaChange ??= now;
+    final left = _mediaChangeMaxDelay - now.difference(first);
+    final delay = left < _mediaChangeDelay ? left : _mediaChangeDelay;
+    _mediaChangeTimer?.cancel();
+    _mediaChangeTimer = Timer(delay.isNegative ? Duration.zero : delay, () {
+      _cancelMediaChangeTimer();
+      unawaited(_rescanAfterMediaChange());
+    });
+  }
+
+  Future<void> _rescanAfterMediaChange() async {
+    final generation = _generation;
+    try {
+      // Only look: _scanMediaStore asks, and a change to the media library is
+      // no reason to put a permission prompt on the screen.
+      final permission = await PhotoManager.getPermissionState(
+        requestOption: _devicePhotoPermissionRequest,
+      );
+      if (!permission.hasAccess || generation != _generation) return;
+      _log.info("MediaStore changed, reading the photos again");
+      await _scanMediaStore();
+    } catch (e) {
+      _log.warning("Could not read the photos after a MediaStore change", e);
     }
   }
-  
-  void _onMediaStoreChanged(dynamic call) {
-    _log.info("MediaStore change detected");
-    _scanMediaStore();
+
+  /// Reads the photos from MediaStore. One scan runs at a time; if this is
+  /// called during one, another follows it.
+  Future<void> _scanMediaStore() {
+    _mediaScanAgain = true;
+    return _mediaScan ??= () async {
+      try {
+        while (_mediaScanAgain && !_disposed) {
+          _mediaScanAgain = false;
+          await _scanMediaStoreOnce();
+        }
+      } finally {
+        _mediaScan = null;
+      }
+    }();
   }
-  
-  Future<void> _scanMediaStore() async {
+
+  Future<void> _scanMediaStoreOnce() async {
+    final generation = _generation;
     try {
       // Request permission
       final permission = await PhotoManager.requestPermissionExtend(
         requestOption: _devicePhotoPermissionRequest,
       );
+      if (generation != _generation) return;
       if (!permission.hasAccess) {
         _log.warning("Photo permission not granted");
         _photos = [];
@@ -255,6 +350,7 @@ class HybridPhotoRepository implements PhotoRepository {
           if (count > 0) {
             assets = await album.getAssetListRange(start: 0, end: count);
           } else {
+            if (generation != _generation) return;
             // Album is empty
             _log.info("Selected album is empty");
             _photos = [];
@@ -274,17 +370,29 @@ class HybridPhotoRepository implements PhotoRepository {
       
       // Convert AssetEntity to PhotoEntry
       final newPhotos = <PhotoEntry>[];
+      final known = {for (final p in _photos) p.file.path: p};
       
       for (final asset in assets) {
         // Get the actual file
-        final file = await asset.file;
+        final File? file;
+        try {
+          file = await asset.file;
+        } catch (e) {
+          // Deleted since the list was read; the others still count.
+          _log.fine("No file for asset ${asset.id}: $e");
+          continue;
+        }
+        if (generation != _generation) return;
         if (file == null) continue;
         
-        // Preserve existing PhotoEntry instances
-        final existingIndex = _photos.indexWhere((p) => p.file.path == file.path);
+        // Preserve existing PhotoEntry instances, unless the file has changed:
+        // then its EXIF has to be read again.
+        final existing = known[file.path];
         
-        if (existingIndex != -1) {
-          newPhotos.add(_photos[existingIndex]);
+        if (existing != null &&
+            existing.date == asset.modifiedDateTime &&
+            existing.sizeBytes == asset.width * asset.height) {
+          newPhotos.add(existing);
         } else {
           // modifiedDateTime is only used by the shuffle algorithm.
           //
@@ -305,6 +413,7 @@ class HybridPhotoRepository implements PhotoRepository {
         }
       }
       
+      if (generation != _generation) return;
       _photos = newPhotos;
       _log.info("Scanned ${_photos.length} photos from MediaStore.");
       _photosController.add(null);
@@ -343,6 +452,7 @@ class HybridPhotoRepository implements PhotoRepository {
     // Store in config for persistence (including null for "all photos")
     _config.setSourceConfig('device_photos', {'albumId': albumId});
     // Trigger rescan with new album selection
+    _generation++;
     _scanMediaStore();
   }
   
@@ -370,6 +480,7 @@ class HybridPhotoRepository implements PhotoRepository {
 
   @override
   void dispose() {
+    _disposed = true;
     _cleanup();
     _photosController.close();
   }

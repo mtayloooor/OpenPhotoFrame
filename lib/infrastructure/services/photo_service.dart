@@ -271,7 +271,28 @@ class PhotoService extends ChangeNotifier {
     }
   }
 
+  /// Brings the history in line with the photos there are now: photos that are
+  /// gone leave it, and a photo whose file changed is replaced by its new entry.
+  void _refreshHistory() {
+    if (_history.isEmpty) return;
+    final current = {for (final p in _repository.photos) p.file.path: p};
+    var index = -1;
+    final kept = <PhotoEntry>[];
+    for (var i = 0; i < _history.length; i++) {
+      final photo = current[_history[i].file.path];
+      if (photo == null) continue;
+      kept.add(photo);
+      if (i <= _historyIndex) index = kept.length - 1;
+    }
+    _history
+      ..clear()
+      ..addAll(kept);
+    _historyIndex = index;
+  }
+
   PhotoEntry? nextPhoto() {
+    _refreshHistory();
+
     // 1. If we are in the past, move forward in history
     if (_historyIndex < _history.length - 1) {
       _historyIndex++;
@@ -297,12 +318,13 @@ class PhotoService extends ChangeNotifier {
   }
 
   PhotoEntry? previousPhoto() {
+    _refreshHistory();
     if (_historyIndex > 0) {
       _historyIndex--;
       return _history[_historyIndex];
     }
     // If we are at the start, stay there
-    return _history.isNotEmpty ? _history[_historyIndex] : null;
+    return _historyIndex >= 0 ? _history[_historyIndex] : null;
   }
   
   /// Check if a photo is still in the current photo list

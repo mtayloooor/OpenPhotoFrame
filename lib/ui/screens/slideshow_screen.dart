@@ -583,7 +583,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     
     // Preload the image before starting the transition
     // Use ResizeImage for faster decoding on slower devices
-    final imageProvider = PhotoSlide.createOptimizedProvider(photo.file, _screenSize!);
+    final imageProvider = PhotoSlide.createOptimizedProvider(photo, _screenSize!);
     try {
       await _preloadImage(imageProvider);
     } catch (e) {
