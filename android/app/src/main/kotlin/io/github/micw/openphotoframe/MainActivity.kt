@@ -18,6 +18,7 @@ class MainActivity : FlutterActivity() {
     private lateinit var appLauncherHandler: AppLauncherHandler
     private lateinit var chimeHandler: ChimeHandler
     private lateinit var deviceControlHandler: DeviceControlHandler
+    private lateinit var wifiStatusHandler: WifiStatusHandler
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,6 +60,9 @@ class MainActivity : FlutterActivity() {
 
         deviceControlHandler = DeviceControlHandler(this)
         deviceControlHandler.configureChannel(flutterEngine)
+
+        wifiStatusHandler = WifiStatusHandler(this)
+        wifiStatusHandler.configureChannel(flutterEngine)
     }
 
     override fun onStart() {

@@ -32,6 +32,7 @@ import '../../domain/photo_order.dart';
 import '../widgets/overlay_fonts.dart';
 import '../../domain/models/overlay_line_order.dart';
 import '../widgets/photo_info_overlay.dart';
+import '../widgets/wifi_status_tile.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../slide_durations.dart';
 
@@ -1292,6 +1293,14 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
   List<Widget> _androidItems() {
     return [
       if (Platform.isAndroid && _deviceAdminEnabled) ..._buildDeviceAdminWarning(),
+      if (Platform.isAndroid) ...[
+        _buildSectionHeader(AppLocalizations.of(context)!.sectionWifi),
+        const SizedBox(height: 8),
+        WifiStatusTile(
+          onOpenWifiSettings: () => _openOtherApp(AppLauncherService.wifiSettings),
+        ),
+        const SizedBox(height: 16),
+      ],
       // When Android itself starts the app (it's the Home app), the switch
       // shows that, greyed out; the app's own setting is kept underneath.
       _launchInfo?.systemStartsOnBoot == true

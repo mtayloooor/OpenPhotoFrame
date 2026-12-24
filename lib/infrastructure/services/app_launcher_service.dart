@@ -7,6 +7,7 @@ class AppLauncherService {
       MethodChannel('io.github.micw.openphotoframe/app_launcher');
 
   static const androidSettings = 'settings';
+  static const wifiSettings = 'wifi_settings';
   static const tailscale = 'com.tailscale.ipn';
   static const syncthingFork = 'com.github.catfriend1.syncthingfork';
   static const syncthing = 'com.nutomic.syncthingandroid';

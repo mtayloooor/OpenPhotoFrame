@@ -1,0 +1,1 @@
+- Settings > Android now shows the Wi-Fi status: whether the frame is connected, and to which network. If it isn't connected, a button opens Android's Wi-Fi settings

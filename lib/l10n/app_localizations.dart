@@ -1541,7 +1541,7 @@ abstract class AppLocalizations {
   /// No description provided for @sectionAndroidSummary.
   ///
   /// In en, this message translates to:
-  /// **'Start on boot, updates, restart, other apps'**
+  /// **'Wi-Fi, start on boot, updates, restart, other apps'**
   String get sectionAndroidSummary;
 
   /// No description provided for @otherApps.
@@ -1591,6 +1591,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not open the app'**
   String get openAppFailed;
+
+  /// No description provided for @sectionWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi'**
+  String get sectionWifi;
+
+  /// No description provided for @wifiConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get wifiConnected;
+
+  /// No description provided for @wifiNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get wifiNotConnected;
+
+  /// No description provided for @wifiOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi is switched off.'**
+  String get wifiOff;
+
+  /// No description provided for @wifiNameHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Android doesn't tell this app the network's name.'**
+  String get wifiNameHidden;
+
+  /// No description provided for @wifiChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get wifiChecking;
+
+  /// No description provided for @wifiUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'The Wi-Fi status couldn't be read.'**
+  String get wifiUnknown;
+
+  /// No description provided for @openWifiSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Wi-Fi settings'**
+  String get openWifiSettings;
 
   /// No description provided for @deviceAdminActiveInfo.
   ///

@@ -46,6 +46,8 @@ December 2026). Per-release notes are in [`fastlane/metadata/android/en-US/chang
 - **A page per section** (Slideshow, Clock, Photo information, Photo source, Display schedule, Android, Drawings).
 - **Saved as they change** (about half a second after each change), so the frame always matches what Settings shows.
 - **Open other apps** from the Android page: Tailscale, Syncthing and Android's Settings, after a warning.
+- **Wi-Fi status** (1.24.0) on the Android page: whether the frame is connected and to which network. When it isn't,
+  a button opens Android's Wi-Fi settings.
 - **Device actions** (1.23.0): *Restart the app* and *Reboot the frame* (as device owner, or with root).
 - **Start on boot / Keep app running follow Android** (1.23.0): when the app is the default Home app, Android already
   starts it at boot and reopens it if it closes, so both switches show as on and greyed out, marked *Set by Android*.

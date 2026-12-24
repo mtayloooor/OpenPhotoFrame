@@ -700,7 +700,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sectionPhotoSourceSummary => 'Where the photos come from';
 
   @override
-  String get sectionAndroidSummary => 'Start on boot, updates, restart, other apps';
+  String get sectionAndroidSummary => 'Wi-Fi, start on boot, updates, restart, other apps';
 
   @override
   String get otherApps => 'Other apps';
@@ -726,6 +726,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get openAppFailed => 'Could not open the app';
+
+  @override
+  String get sectionWifi => 'Wi-Fi';
+
+  @override
+  String get wifiConnected => 'Connected';
+
+  @override
+  String get wifiNotConnected => 'Not connected';
+
+  @override
+  String get wifiOff => 'Wi-Fi is switched off.';
+
+  @override
+  String get wifiNameHidden => 'Android doesn\'t tell this app the network\'s name.';
+
+  @override
+  String get wifiChecking => 'Checking…';
+
+  @override
+  String get wifiUnknown => 'The Wi-Fi status couldn\'t be read.';
+
+  @override
+  String get openWifiSettings => 'Open Wi-Fi settings';
 
   @override
   String get deviceAdminActiveInfo => 'It lets the screen switch fully off at night.';

@@ -706,7 +706,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get sectionPhotoSourceSummary => 'Woher die Fotos kommen';
 
   @override
-  String get sectionAndroidSummary => 'Autostart, Updates, Neustart, andere Apps';
+  String get sectionAndroidSummary => 'WLAN, Autostart, Updates, Neustart, andere Apps';
 
   @override
   String get otherApps => 'Andere Apps';
@@ -732,6 +732,30 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get openAppFailed => 'Die App konnte nicht geöffnet werden';
+
+  @override
+  String get sectionWifi => 'WLAN';
+
+  @override
+  String get wifiConnected => 'Verbunden';
+
+  @override
+  String get wifiNotConnected => 'Nicht verbunden';
+
+  @override
+  String get wifiOff => 'WLAN ist ausgeschaltet.';
+
+  @override
+  String get wifiNameHidden => 'Android nennt dieser App den Namen des Netzwerks nicht.';
+
+  @override
+  String get wifiChecking => 'Wird geprüft …';
+
+  @override
+  String get wifiUnknown => 'Der WLAN-Status konnte nicht gelesen werden.';
+
+  @override
+  String get openWifiSettings => 'WLAN-Einstellungen öffnen';
 
   @override
   String get deviceAdminActiveInfo => 'Damit kann sich der Bildschirm nachts ganz ausschalten.';
