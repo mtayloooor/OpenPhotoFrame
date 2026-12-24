@@ -1,0 +1,1 @@
+- With Device photos, photos that are added, removed or changed while the app is running now show up within a few seconds, without restarting the app
