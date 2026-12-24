@@ -9,6 +9,7 @@ import 'package:open_photo_frame/infrastructure/repositories/hybrid_photo_reposi
 import 'package:open_photo_frame/infrastructure/services/noop_sync_service.dart';
 import 'package:open_photo_frame/infrastructure/services/photo_service.dart';
 import 'package:open_photo_frame/infrastructure/strategies/photo_order_strategy.dart';
+import 'package:photo_manager/photo_manager.dart';
 
 import 'hybrid_photo_repository_test.dart'
     show FakeConfigProvider, FakeMetadataProvider, FakeStorageProvider;
@@ -27,9 +28,32 @@ class DevicePhotosConfig extends FakeConfigProvider {
   void setSourceConfig(String type, Map<String, dynamic> config) => album = config;
 }
 
+class FakeAsset extends AssetEntity {
+  FakeAsset(this._store, {required super.id, required int modified})
+      : super(
+          typeInt: 1,
+          width: 40,
+          height: 30,
+          createDateSecond: 1000,
+          modifiedDateSecond: modified,
+        );
+
+  final FakeMediaStore _store;
+
+  @override
+  Future<File?> get file async {
+    if (_store.unreadable.contains(id)) throw PlatformException(code: 'gone');
+    return File('/photos/$id');
+  }
+}
+
 /// Stands in for photo_manager's Android side. Like the real one, it reports
 /// changes only between notify(true) and notify(false).
-class FakeMediaStore {
+///
+/// Most of it answers on the plugin's method channel. The list of photos is
+/// overridden instead: photo_manager refuses to build one, or to give a photo's
+/// file, on Linux, where GitHub runs these tests.
+class FakeMediaStore extends PhotoManagerPlugin {
   static const _main = MethodChannel('com.fluttercandies/photo_manager');
   static const _notify = 'com.fluttercandies/photo_manager/notify';
   static const _granted = 3, _denied = 2; // PermissionState.authorized, .denied
@@ -46,8 +70,15 @@ class FakeMediaStore {
   TestDefaultBinaryMessenger get _messenger =>
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
-  void install() => _messenger.setMockMethodCallHandler(_main, _handle);
-  void uninstall() => _messenger.setMockMethodCallHandler(_main, null);
+  void install() {
+    _messenger.setMockMethodCallHandler(_main, _handle);
+    PhotoManager.withPlugin(this);
+  }
+
+  void uninstall() {
+    PhotoManager.withPlugin(PhotoManagerPlugin());
+    _messenger.setMockMethodCallHandler(_main, null);
+  }
 
   Future<Object?> _handle(MethodCall call) async {
     final args = call.arguments is Map ? call.arguments as Map : const {};
@@ -71,28 +102,23 @@ class FakeMediaStore {
         };
       case 'getAssetCountFromPath':
         return albums[args['id']]!.length;
-      case 'getAssetListRange':
-        final list = {
-          'data': [
-            for (final e in albums[args['id']]!.entries)
-              {
-                'id': e.key,
-                'type': 1,
-                'width': 40,
-                'height': 30,
-                'duration': 0,
-                'createDt': 1000,
-                'modifiedDt': e.value,
-              },
-          ],
-        };
-        await holdScan?.future;
-        return list;
-      case 'getFullFile':
-        if (unreadable.contains(args['id'])) throw PlatformException(code: 'gone');
-        return '/photos/${args['id']}';
     }
     throw UnimplementedError(call.method);
+  }
+
+  @override
+  Future<List<AssetEntity>> getAssetListRange(
+    String id, {
+    required RequestType type,
+    required int start,
+    required int end,
+    required PMFilter? optionGroup,
+  }) async {
+    final list = [
+      for (final e in albums[id]!.entries) FakeAsset(this, id: e.key, modified: e.value),
+    ];
+    await holdScan?.future;
+    return list;
   }
 
   void change() {
