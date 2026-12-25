@@ -1,0 +1,3 @@
+- Smart shuffle now shows every photo once before any repeats, with newer photos tending to come first
+- Shuffle is now plain random, so photos can repeat (never the same one twice in a row). If you used it to see every photo once, switch to Smart shuffle
+- Check now no longer says "You're up to date" when the check failed, the new version is still uploading, or another check is running. A stalled connection no longer blocks later checks
