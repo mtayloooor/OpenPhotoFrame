@@ -70,8 +70,8 @@ void main() {
     });
   });
 
-  group('shuffle', () {
-    setUp(() => settings = const PhotoOrderSettings(order: PhotoOrder.shuffle));
+  group('smart shuffle', () {
+    setUp(() => settings = const PhotoOrderSettings(order: PhotoOrder.smartShuffle));
 
     test('shows every photo once before any repeats', () {
       final photos = [for (var i = 0; i < 20; i++) photo('p$i.jpg')];
@@ -106,6 +106,77 @@ void main() {
       expect(rest, isNot(contains('p3.jpg')));
       expect({first, ...rest}.length, photos.length);
     });
+  });
+
+  group('smart shuffle, newer and older photos', () {
+    setUp(() => settings = const PhotoOrderSettings(order: PhotoOrder.smartShuffle));
+
+    test('a new photo tends to come early in the round', () {
+      var early = 0;
+      for (var run = 0; run < 200; run++) {
+        final s = PhotoOrderStrategy(settings: () => settings);
+        final photos = [
+          for (var i = 0; i < 9; i++) photo('p$i.jpg'),
+          PhotoEntry(file: File('/photos/new.jpg'), date: DateTime.now(), sizeBytes: 1),
+        ];
+        final shown = [for (var i = 0; i < 10; i++) name(s.nextPhoto(photos))];
+        expect(shown.toSet().length, 10);
+        if (shown.indexOf('new.jpg') < 3) early++;
+      }
+      expect(early, greaterThan(150)); // about 198 of 200; 60 if it didn't count
+    });
+
+    test('the last photos of a round are not the first of the next', () {
+      final photos = [for (var i = 0; i < 9; i++) photo('p$i.jpg')];
+      var last = <String>{};
+      for (var round = 0; round < 20; round++) {
+        final shown = [for (var i = 0; i < 9; i++) name(strategy.nextPhoto(photos))];
+        expect(last.contains(shown.first), isFalse, reason: 'round $round');
+        last = shown.sublist(6).toSet();
+      }
+    });
+
+    test('finishes its round after a restart', () async {
+      final store = MemoryStore();
+      var now = DateTime(2026);
+      PhotoOrderStrategy make() =>
+          PhotoOrderStrategy(settings: () => settings, store: store, now: () => now);
+      final photos = [for (var i = 0; i < 7; i++) photo('p$i.jpg')];
+      final first = make();
+      await first.restoreState();
+      final shown = <String>[];
+      for (var i = 0; i < 4; i++) {
+        shown.add(name(first.nextPhoto(photos)));
+        now = now.add(PhotoOrderStrategy.saveInterval);
+      }
+      final second = make();
+      await second.restoreState();
+      for (var i = 0; i < 3; i++) {
+        shown.add(name(second.nextPhoto(photos)));
+      }
+      expect(shown.toSet().length, 7);
+    });
+
+    test('one or two photos keep going', () {
+      final one = [photo('a.jpg')];
+      expect([for (var i = 0; i < 3; i++) name(strategy.nextPhoto(one))], ['a.jpg', 'a.jpg', 'a.jpg']);
+      final two = [photo('a.jpg'), photo('b.jpg')];
+      expect({name(strategy.nextPhoto(two)), name(strategy.nextPhoto(two))}, {'a.jpg', 'b.jpg'});
+    });
+  });
+
+  test('shuffle is plain random, but never the same photo twice in a row', () {
+    settings = const PhotoOrderSettings(order: PhotoOrder.shuffle);
+    final photos = [for (var i = 0; i < 7; i++) photo('p$i.jpg')];
+    final shown = [for (var i = 0; i < 700; i++) name(strategy.nextPhoto(photos))];
+    for (var i = 1; i < shown.length; i++) {
+      expect(shown[i], isNot(shown[i - 1]));
+    }
+    expect(shown.toSet().length, 7);
+    final rounds = [for (var i = 0; i < 700; i += 7) shown.sublist(i, i + 7).toSet().length];
+    expect(rounds.where((n) => n < 7), isNotEmpty);
+    expect(name(strategy.nextPhoto([photo('only.jpg')])), 'only.jpg');
+    expect(name(strategy.nextPhoto([photo('only.jpg')])), 'only.jpg');
   });
 
   test('keeps its place across a restart', () async {

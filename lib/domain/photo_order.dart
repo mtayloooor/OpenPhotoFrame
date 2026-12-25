@@ -7,10 +7,11 @@ import 'models/photo_entry.dart';
 ///
 /// Stored as `photo_order` (one of [all]) and `photo_order_reverse` in the config.
 class PhotoOrder {
-  /// Random, newer photos more often (the original behaviour, and the default).
+  /// Random, every photo once before any repeats, newer ones tending to come
+  /// first (the default).
   static const smartShuffle = 'smart_shuffle';
 
-  /// Random, and every photo is shown once before any repeats.
+  /// Plain random: photos can repeat before others have been shown.
   static const shuffle = 'shuffle';
 
   /// By the date taken (EXIF, else the file date). Oldest first; reversed: newest first.

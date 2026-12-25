@@ -1583,13 +1583,13 @@ abstract class AppLocalizations {
   /// No description provided for @photoOrderSmartShuffleHint.
   ///
   /// In en, this message translates to:
-  /// **'Random. Newer photos come up more often.'**
+  /// **'Random, and every photo is shown once before any repeats. Newer photos tend to come first.'**
   String get photoOrderSmartShuffleHint;
 
   /// No description provided for @photoOrderShuffleHint.
   ///
   /// In en, this message translates to:
-  /// **'Random, and every photo is shown once before any repeats.'**
+  /// **'Completely random. Some photos may repeat before others have been shown.'**
   String get photoOrderShuffleHint;
 
   /// No description provided for @photoOrderDateHint.

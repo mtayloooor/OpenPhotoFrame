@@ -23,11 +23,12 @@ class PhotoOrderSettings {
 
 /// Picks the next photo in the order chosen in Settings (fork).
 ///
-/// - [PhotoOrder.smartShuffle]: [WeightedFreshnessStrategy], as before.
-/// - [PhotoOrder.shuffle]: a shuffled round of every photo; the next round is
-///   shuffled again once all have been shown. Photos added during a round are
-///   slotted into what's left of it; the first photo of a round is never the
-///   last one of the round before.
+/// - [PhotoOrder.smartShuffle]: rounds of every photo once, in random order. Each
+///   is picked from those still to come by [WeightedFreshnessStrategy], so newer
+///   photos tend to come early in a round, and one added during a round usually
+///   shows soon. A new round doesn't open with photos that ended the last one.
+/// - [PhotoOrder.shuffle]: any photo at random, only never the same one twice
+///   in a row.
 /// - The others ([PhotoOrder.isSequential]): the photo after the last one shown
 ///   in the sorted list, starting again at the top after the last. The list is
 ///   sorted afresh each time, so new photos, deleted photos and dates or places
@@ -51,8 +52,8 @@ class PhotoOrderStrategy implements PlaylistStrategy, PersistentPlaylistStrategy
   String? _key; // the order (and direction) the state below belongs to
   String? _lastPath;
   List<String> _lastSequence = const []; // the sorted paths when _lastPath was picked
-  List<String> _round = []; // shuffle: paths still to come this round
-  Set<String> _shown = {}; // shuffle: paths shown this round
+  Set<String> _shown = {}; // smart shuffle: paths shown this round
+  List<String> _recent = []; // smart shuffle: the last paths shown, newest last
   DateTime? _lastSave;
   bool _restored = false;
 
@@ -88,9 +89,9 @@ class PhotoOrderStrategy implements PlaylistStrategy, PersistentPlaylistStrategy
       if (state == null || _key != null) return; // nothing saved, or already in use
       _key = state['key'] as String?;
       _lastPath = state['last'] as String?;
-      _round = List<String>.from(state['round'] as List? ?? const []);
       _shown = Set<String>.from(state['shown'] as List? ?? const []);
-      _log.info('Restored photo order state ($_key, ${_round.length} left this round)');
+      _recent = List<String>.from(state['recent'] as List? ?? const []);
+      _log.info('Restored photo order state ($_key, ${_shown.length} shown this round)');
     } catch (e) {
       _log.warning('Could not restore photo order state: $e');
     }
@@ -108,8 +109,8 @@ class PhotoOrderStrategy implements PlaylistStrategy, PersistentPlaylistStrategy
       _key = key;
       _lastPath = null;
       _lastSequence = const [];
-      _round = [];
       _shown = {};
+      _recent = [];
       force = true;
     }
     if (PhotoOrder.needsMetadata(order)) _onNeedsMetadata?.call();
@@ -117,9 +118,9 @@ class PhotoOrderStrategy implements PlaylistStrategy, PersistentPlaylistStrategy
     final PhotoEntry? photo;
     switch (order) {
       case PhotoOrder.smartShuffle:
-        photo = _smart.nextPhoto(availablePhotos);
+        photo = _nextSmart(availablePhotos);
       case PhotoOrder.shuffle:
-        photo = _nextShuffled(availablePhotos);
+        photo = _nextRandom(availablePhotos);
       default:
         photo = _nextInSequence(
           availablePhotos,
@@ -161,32 +162,42 @@ class PhotoOrderStrategy implements PlaylistStrategy, PersistentPlaylistStrategy
     return sorted[next];
   }
 
-  PhotoEntry _nextShuffled(List<PhotoEntry> available) {
-    final byPath = {for (final p in available) p.file.path: p};
-    _round.removeWhere((p) => !byPath.containsKey(p));
-    _shown.removeWhere((p) => !byPath.containsKey(p));
+  PhotoEntry? _nextSmart(List<PhotoEntry> available) {
+    final here = {for (final p in available) p.file.path};
+    _shown.removeWhere((path) => !here.contains(path));
+    _recent.removeWhere((path) => !here.contains(path));
 
-    // Photos that are new this round go somewhere in what's left of it.
-    final inRound = _round.toSet();
-    for (final path in byPath.keys) {
-      if (!inRound.contains(path) && !_shown.contains(path)) {
-        _round.insert(_random.nextInt(_round.length + 1), path);
-      }
-    }
+    if (_shown.length >= here.length) _shown = {}; // all shown: a new round
+    var candidates = [
+      for (final p in available)
+        if (!_shown.contains(p.file.path)) p,
+    ];
+    // Early in a round, hold back the photos that ended the one before.
+    final rested = [
+      for (final p in candidates)
+        if (!_recent.contains(p.file.path)) p,
+    ];
+    if (rested.isNotEmpty) candidates = rested;
 
-    if (_round.isEmpty) {
-      _shown = {};
-      _round = byPath.keys.toList()..shuffle(_random);
-      if (_round.length > 1 && _round.first == _lastPath) {
-        final swap = 1 + _random.nextInt(_round.length - 1);
-        _round[0] = _round[swap];
-        _round[swap] = _lastPath!;
-      }
-    }
-
-    final path = _round.removeAt(0);
+    final photo = _smart.nextPhoto(candidates);
+    if (photo == null) return null;
+    final path = photo.file.path;
     _shown.add(path);
-    return byPath[path]!;
+    _recent
+      ..remove(path)
+      ..add(path);
+    final keep = max(1, min(20, here.length ~/ 3));
+    if (_recent.length > keep) _recent.removeRange(0, _recent.length - keep);
+    return photo;
+  }
+
+  PhotoEntry _nextRandom(List<PhotoEntry> available) {
+    final others = [
+      for (final p in available)
+        if (p.file.path != _lastPath) p,
+    ];
+    final from = others.isEmpty ? available : others;
+    return from[_random.nextInt(from.length)];
   }
 
   void _save({bool force = false}) {
@@ -198,8 +209,8 @@ class PhotoOrderStrategy implements PlaylistStrategy, PersistentPlaylistStrategy
     store.save({
       'key': _key,
       'last': _lastPath,
-      if (_key == PhotoOrder.shuffle) 'round': List.of(_round),
-      if (_key == PhotoOrder.shuffle) 'shown': _shown.toList(),
+      if (_key == PhotoOrder.smartShuffle) 'shown': _shown.toList(),
+      if (_key == PhotoOrder.smartShuffle) 'recent': List.of(_recent),
     }).catchError((Object e) {
       _log.warning('Could not save photo order state: $e');
     });

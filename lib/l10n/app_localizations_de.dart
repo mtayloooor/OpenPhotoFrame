@@ -858,11 +858,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get photoOrderSmartShuffleHint =>
-      'Zufällig. Neuere Fotos kommen öfter.';
+      'Zufällig, und jedes Foto kommt einmal, bevor sich eines wiederholt. Neuere Fotos kommen eher zuerst.';
 
   @override
   String get photoOrderShuffleHint =>
-      'Zufällig, und jedes Foto kommt einmal, bevor sich eines wiederholt.';
+      'Rein zufällig. Manche Fotos können sich wiederholen, bevor andere gezeigt wurden.';
 
   @override
   String get photoOrderDateHint =>

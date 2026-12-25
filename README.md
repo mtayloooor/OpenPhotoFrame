@@ -23,8 +23,9 @@ December 2026). Per-release notes are in [`fastlane/metadata/android/en-US/chang
 **Slideshow**
 - **Photo layout:** *Whole photo* (as before, with blurred or black borders), *Fill screen* (crops the edges), or
   *Fill when the shape matches* (fills when the photo's shape is close to the screen's, otherwise shows it whole).
-- **Photo order** (1.23.0): *Smart shuffle* (the original behaviour and the default), *Shuffle* (random, every photo
-  once before any repeats), *Date taken*, *File name* (numbers in order: IMG_2 before IMG_10), *Date added*, or
+- **Photo order** (1.23.0): *Smart shuffle* (the default: random, every photo
+  once before any repeats, newer ones tending to come first; up to 1.24.1 it could repeat photos early), *Shuffle*
+  (plain random), *Date taken*, *File name* (numbers in order: IMG_2 before IMG_10), *Date added*, or
   *Place* (photos taken within 25 km grouped, places nearest or furthest from the frame first). Each sequential
   order has a direction. The frame's own location for *Place* is looked up from its internet connection (ipwho.is,
   else ipapi.co, at most once a day and only while *Place* is chosen). The place in the order survives restarts.

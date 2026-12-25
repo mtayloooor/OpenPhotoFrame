@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -322,8 +321,7 @@ void main() {
     final service = PhotoService(
       syncProviderFactory: () => NoOpSyncService(),
       playlistStrategy: PhotoOrderStrategy(
-        settings: () => const PhotoOrderSettings(order: PhotoOrder.shuffle),
-        random: Random(1),
+        settings: () => const PhotoOrderSettings(order: PhotoOrder.smartShuffle),
       ),
       repository: repository,
       configProvider: config,
