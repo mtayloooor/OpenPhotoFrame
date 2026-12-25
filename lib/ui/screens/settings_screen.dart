@@ -1780,14 +1780,31 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     final service = context.read<UpdateService>();
     // Persist the toggles so the service sees the current configuration.
     await _saveSettings();
-    final info = await service.checkForUpdate(manual: true);
-    if (!mounted) return;
-    if (info == null) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.autoUpdateUpToDate)),
-      );
+    void show(String text, {Duration duration = const Duration(seconds: 4)}) {
+      messenger
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(content: Text(text), duration: duration));
     }
-    // If an update is found, the service shows the prompt via onUpdateAvailable.
+
+    // Stays until there's an answer (the service gives up by itself).
+    show(l10n.autoUpdateChecking, duration: const Duration(minutes: 5));
+    final status = await service.checkForUpdate(manual: true);
+    if (!messenger.mounted) return;
+    switch (status) {
+      case UpdateCheckStatus.upToDate:
+        show(l10n.autoUpdateUpToDate);
+      case UpdateCheckStatus.notReady:
+        show(l10n.autoUpdateNotReady);
+      case UpdateCheckStatus.failed:
+        show(l10n.autoUpdateCheckFailed);
+      case UpdateCheckStatus.installFailed:
+        show(l10n.autoUpdateInstallFailed);
+      case UpdateCheckStatus.busy:
+        show(l10n.autoUpdateBusy);
+      case UpdateCheckStatus.available: // the prompt, or the install, says so
+      case UpdateCheckStatus.skipped:
+        messenger.clearSnackBars();
+    }
   }
 
   Widget _buildSectionHeader(String title) {

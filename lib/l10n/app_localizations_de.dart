@@ -439,6 +439,25 @@ class AppLocalizationsDe extends AppLocalizations {
   String get autoUpdateUpToDate => 'Du bist auf dem neuesten Stand.';
 
   @override
+  String get autoUpdateChecking => 'Suche nach Updates…';
+
+  @override
+  String get autoUpdateCheckFailed =>
+      'Die Suche nach Updates ist fehlgeschlagen. Prüfe die Internetverbindung oder versuche es später erneut.';
+
+  @override
+  String get autoUpdateNotReady =>
+      'Die neueste Version steht noch nicht zum Download bereit. Versuche es in ein paar Minuten erneut.';
+
+  @override
+  String get autoUpdateInstallFailed =>
+      'Eine neue Version wurde gefunden, konnte aber nicht heruntergeladen oder installiert werden. Versuche es später erneut.';
+
+  @override
+  String get autoUpdateBusy =>
+      'Es wird bereits nach einem Update gesucht oder eines installiert.';
+
+  @override
   String get updateAvailableTitle => 'Update verfügbar';
 
   @override
@@ -688,7 +707,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get lineOrder => 'Reihenfolge';
 
   @override
-  String get lineOrderHint => 'Von oben nach unten. Mit den Pfeilen eine Zeile verschieben.';
+  String get lineOrderHint =>
+      'Von oben nach unten. Mit den Pfeilen eine Zeile verschieben.';
 
   @override
   String get lineDate => 'Datum';
@@ -706,7 +726,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get sectionPhotoSourceSummary => 'Woher die Fotos kommen';
 
   @override
-  String get sectionAndroidSummary => 'WLAN, Autostart, Updates, Neustart, andere Apps';
+  String get sectionAndroidSummary =>
+      'WLAN, Autostart, Updates, Neustart, andere Apps';
 
   @override
   String get otherApps => 'Andere Apps';
@@ -746,7 +767,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get wifiOff => 'WLAN ist ausgeschaltet.';
 
   @override
-  String get wifiNameHidden => 'Android nennt dieser App den Namen des Netzwerks nicht.';
+  String get wifiNameHidden =>
+      'Android nennt dieser App den Namen des Netzwerks nicht.';
 
   @override
   String get wifiChecking => 'Wird geprüft …';
@@ -758,7 +780,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get openWifiSettings => 'WLAN-Einstellungen öffnen';
 
   @override
-  String get deviceAdminActiveInfo => 'Damit kann sich der Bildschirm nachts ganz ausschalten.';
+  String get deviceAdminActiveInfo =>
+      'Damit kann sich der Bildschirm nachts ganz ausschalten.';
 
   @override
   String get captionText => 'Bildunterschrift';
@@ -809,7 +832,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get brightnessAuto => 'Auto';
 
   @override
-  String get brightnessHint => 'Helligkeit, während Fotos angezeigt werden. Auto folgt der Helligkeitseinstellung des Geräts.';
+  String get brightnessHint =>
+      'Helligkeit, während Fotos angezeigt werden. Auto folgt der Helligkeitseinstellung des Geräts.';
 
   @override
   String get photoOrder => 'Fotoreihenfolge';
@@ -833,22 +857,28 @@ class AppLocalizationsDe extends AppLocalizations {
   String get photoOrderLocation => 'Ort';
 
   @override
-  String get photoOrderSmartShuffleHint => 'Zufällig. Neuere Fotos kommen öfter.';
+  String get photoOrderSmartShuffleHint =>
+      'Zufällig. Neuere Fotos kommen öfter.';
 
   @override
-  String get photoOrderShuffleHint => 'Zufällig, und jedes Foto kommt einmal, bevor sich eines wiederholt.';
+  String get photoOrderShuffleHint =>
+      'Zufällig, und jedes Foto kommt einmal, bevor sich eines wiederholt.';
 
   @override
-  String get photoOrderDateHint => 'Nach dem Aufnahmedatum (dem Dateidatum, wenn das Foto keines hat).';
+  String get photoOrderDateHint =>
+      'Nach dem Aufnahmedatum (dem Dateidatum, wenn das Foto keines hat).';
 
   @override
-  String get photoOrderNameHint => 'Nach Dateiname, Zahlen der Größe nach (IMG_2 vor IMG_10).';
+  String get photoOrderNameHint =>
+      'Nach Dateiname, Zahlen der Größe nach (IMG_2 vor IMG_10).';
 
   @override
-  String get photoOrderAddedHint => 'Danach, wann jedes Foto in den Ordner kam.';
+  String get photoOrderAddedHint =>
+      'Danach, wann jedes Foto in den Ordner kam.';
 
   @override
-  String get photoOrderLocationHint => 'Fotos vom selben Ort zusammen, nach der Entfernung des Orts vom Rahmen. Fotos ohne Ort kommen zuletzt.';
+  String get photoOrderLocationHint =>
+      'Fotos vom selben Ort zusammen, nach der Entfernung des Orts vom Rahmen. Fotos ohne Ort kommen zuletzt.';
 
   @override
   String get orderOldestFirst => 'Älteste zuerst';
@@ -869,22 +899,26 @@ class AppLocalizationsDe extends AppLocalizations {
   String get orderFurthestFirst => 'Entfernteste zuerst';
 
   @override
-  String get frameLocation => 'Standort des Rahmens (aus seiner Internetverbindung)';
+  String get frameLocation =>
+      'Standort des Rahmens (aus seiner Internetverbindung)';
 
   @override
   String get frameLocationFinding => 'Wird gesucht …';
 
   @override
-  String get frameLocationUnknown => 'Nicht gefunden. Orte werden gruppiert, aber in keiner bestimmten Reihenfolge.';
+  String get frameLocationUnknown =>
+      'Nicht gefunden. Orte werden gruppiert, aber in keiner bestimmten Reihenfolge.';
 
   @override
   String get frameLocationRetry => 'Erneut suchen';
 
   @override
-  String get startOnBootBySystem => 'An: Diese App ist die Startbildschirm-App des Rahmens, daher öffnet Android sie beim Start. Dieser Schalter wird nicht gebraucht.';
+  String get startOnBootBySystem =>
+      'An: Diese App ist die Startbildschirm-App des Rahmens, daher öffnet Android sie beim Start. Dieser Schalter wird nicht gebraucht.';
 
   @override
-  String get keepAppRunningBySystem => 'An: Android öffnet die Startbildschirm-App sofort wieder, wenn sie geschlossen wird. Dieser Schalter wird nicht gebraucht.';
+  String get keepAppRunningBySystem =>
+      'An: Android öffnet die Startbildschirm-App sofort wieder, wenn sie geschlossen wird. Dieser Schalter wird nicht gebraucht.';
 
   @override
   String get setByAndroid => 'Von Android festgelegt';
@@ -896,7 +930,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get restartApp => 'App neu starten';
 
   @override
-  String get restartAppSubtitle => 'Schließt die Bilderrahmen-App und öffnet sie wieder.';
+  String get restartAppSubtitle =>
+      'Schließt die Bilderrahmen-App und öffnet sie wieder.';
 
   @override
   String get restartAppConfirm => 'Bilderrahmen-App jetzt neu starten?';
@@ -908,16 +943,19 @@ class AppLocalizationsDe extends AppLocalizations {
   String get rebootDevice => 'Rahmen neu starten';
 
   @override
-  String get rebootDeviceSubtitle => 'Startet das ganze Gerät neu. Die Fotos sind nach ein, zwei Minuten wieder da.';
+  String get rebootDeviceSubtitle =>
+      'Startet das ganze Gerät neu. Die Fotos sind nach ein, zwei Minuten wieder da.';
 
   @override
-  String get rebootDeviceConfirm => 'Rahmen jetzt neu starten? Der Bildschirm ist ein, zwei Minuten dunkel.';
+  String get rebootDeviceConfirm =>
+      'Rahmen jetzt neu starten? Der Bildschirm ist ein, zwei Minuten dunkel.';
 
   @override
   String get rebootAction => 'Neu starten';
 
   @override
-  String get rebootDeviceUnavailable => 'Android erlaubt dieser App keinen Neustart des Geräts (dafür muss sie Geräteinhaber sein oder Root haben).';
+  String get rebootDeviceUnavailable =>
+      'Android erlaubt dieser App keinen Neustart des Geräts (dafür muss sie Geräteinhaber sein oder Root haben).';
 
   @override
   String get rebootFailed => 'Der Rahmen konnte nicht neu gestartet werden.';

@@ -197,6 +197,11 @@
   "autoUpdatePromptNote": "Wenn ein Update verfügbar ist, wirst du vor der Installation gefragt.",
   "autoUpdateCheckNow": "Jetzt prüfen",
   "autoUpdateUpToDate": "Du bist auf dem neuesten Stand.",
+  "autoUpdateChecking": "Suche nach Updates…",
+  "autoUpdateCheckFailed": "Die Suche nach Updates ist fehlgeschlagen. Prüfe die Internetverbindung oder versuche es später erneut.",
+  "autoUpdateNotReady": "Die neueste Version steht noch nicht zum Download bereit. Versuche es in ein paar Minuten erneut.",
+  "autoUpdateInstallFailed": "Eine neue Version wurde gefunden, konnte aber nicht heruntergeladen oder installiert werden. Versuche es später erneut.",
+  "autoUpdateBusy": "Es wird bereits nach einem Update gesucht oder eines installiert.",
   "updateAvailableTitle": "Update verfügbar",
   "updateAvailableMessage": "Version {version} ist verfügbar. Jetzt herunterladen und installieren?",
   "@updateAvailableMessage": {

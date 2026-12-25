@@ -435,6 +435,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get autoUpdateUpToDate => 'You\'re up to date.';
 
   @override
+  String get autoUpdateChecking => 'Checking for updates…';
+
+  @override
+  String get autoUpdateCheckFailed =>
+      'Couldn\'t check for updates. Check the internet connection, or try again later.';
+
+  @override
+  String get autoUpdateNotReady =>
+      'The newest version isn\'t ready to download yet. Try again in a few minutes.';
+
+  @override
+  String get autoUpdateInstallFailed =>
+      'Found a new version, but couldn\'t download or install it. Try again later.';
+
+  @override
+  String get autoUpdateBusy => 'Already checking for or installing an update.';
+
+  @override
   String get updateAvailableTitle => 'Update available';
 
   @override
@@ -700,7 +718,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sectionPhotoSourceSummary => 'Where the photos come from';
 
   @override
-  String get sectionAndroidSummary => 'Wi-Fi, start on boot, updates, restart, other apps';
+  String get sectionAndroidSummary =>
+      'Wi-Fi, start on boot, updates, restart, other apps';
 
   @override
   String get otherApps => 'Other apps';
@@ -740,7 +759,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wifiOff => 'Wi-Fi is switched off.';
 
   @override
-  String get wifiNameHidden => 'Android doesn\'t tell this app the network\'s name.';
+  String get wifiNameHidden =>
+      'Android doesn\'t tell this app the network\'s name.';
 
   @override
   String get wifiChecking => 'Checking…';
@@ -752,7 +772,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get openWifiSettings => 'Open Wi-Fi settings';
 
   @override
-  String get deviceAdminActiveInfo => 'It lets the screen switch fully off at night.';
+  String get deviceAdminActiveInfo =>
+      'It lets the screen switch fully off at night.';
 
   @override
   String get captionText => 'Caption';
@@ -803,7 +824,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get brightnessAuto => 'Auto';
 
   @override
-  String get brightnessHint => 'Brightness while the photos show. Auto follows the frame\'s own brightness setting.';
+  String get brightnessHint =>
+      'Brightness while the photos show. Auto follows the frame\'s own brightness setting.';
 
   @override
   String get photoOrder => 'Photo order';
@@ -827,22 +849,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get photoOrderLocation => 'Place';
 
   @override
-  String get photoOrderSmartShuffleHint => 'Random. Newer photos come up more often.';
+  String get photoOrderSmartShuffleHint =>
+      'Random. Newer photos come up more often.';
 
   @override
-  String get photoOrderShuffleHint => 'Random, and every photo is shown once before any repeats.';
+  String get photoOrderShuffleHint =>
+      'Random, and every photo is shown once before any repeats.';
 
   @override
-  String get photoOrderDateHint => 'By the date each photo was taken (the file\'s date if the photo has none).';
+  String get photoOrderDateHint =>
+      'By the date each photo was taken (the file\'s date if the photo has none).';
 
   @override
-  String get photoOrderNameHint => 'By file name, with numbers in order (IMG_2 before IMG_10).';
+  String get photoOrderNameHint =>
+      'By file name, with numbers in order (IMG_2 before IMG_10).';
 
   @override
   String get photoOrderAddedHint => 'By when each photo arrived in the folder.';
 
   @override
-  String get photoOrderLocationHint => 'Photos from the same place together, by the place\'s distance from the frame. Photos without a location come last.';
+  String get photoOrderLocationHint =>
+      'Photos from the same place together, by the place\'s distance from the frame. Photos without a location come last.';
 
   @override
   String get orderOldestFirst => 'Oldest first';
@@ -869,16 +896,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get frameLocationFinding => 'Looking it up…';
 
   @override
-  String get frameLocationUnknown => 'Couldn\'t be found, so places are grouped but in no particular order.';
+  String get frameLocationUnknown =>
+      'Couldn\'t be found, so places are grouped but in no particular order.';
 
   @override
   String get frameLocationRetry => 'Look up again';
 
   @override
-  String get startOnBootBySystem => 'On: this app is the frame\'s Home app, so Android opens it at start-up. This switch isn\'t needed.';
+  String get startOnBootBySystem =>
+      'On: this app is the frame\'s Home app, so Android opens it at start-up. This switch isn\'t needed.';
 
   @override
-  String get keepAppRunningBySystem => 'On: Android reopens the Home app straight away if it closes. This switch isn\'t needed.';
+  String get keepAppRunningBySystem =>
+      'On: Android reopens the Home app straight away if it closes. This switch isn\'t needed.';
 
   @override
   String get setByAndroid => 'Set by Android';
@@ -890,7 +920,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restartApp => 'Restart the app';
 
   @override
-  String get restartAppSubtitle => 'Closes the photo frame app and opens it again.';
+  String get restartAppSubtitle =>
+      'Closes the photo frame app and opens it again.';
 
   @override
   String get restartAppConfirm => 'Restart the photo frame app now?';
@@ -902,16 +933,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rebootDevice => 'Reboot the frame';
 
   @override
-  String get rebootDeviceSubtitle => 'Restarts the whole device. The photos are back in a minute or two.';
+  String get rebootDeviceSubtitle =>
+      'Restarts the whole device. The photos are back in a minute or two.';
 
   @override
-  String get rebootDeviceConfirm => 'Reboot the frame now? The screen goes dark for a minute or two.';
+  String get rebootDeviceConfirm =>
+      'Reboot the frame now? The screen goes dark for a minute or two.';
 
   @override
   String get rebootAction => 'Reboot';
 
   @override
-  String get rebootDeviceUnavailable => 'Android doesn\'t let this app reboot the device (it needs to be the device owner, or root).';
+  String get rebootDeviceUnavailable =>
+      'Android doesn\'t let this app reboot the device (it needs to be the device owner, or root).';
 
   @override
   String get rebootFailed => 'The frame couldn\'t be rebooted.';

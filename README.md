@@ -71,6 +71,9 @@ December 2026). Per-release notes are in [`fastlane/metadata/android/en-US/chang
 
 ### Fixes
 
+- *Check now* said "You're up to date" whenever a check failed, found the newest release still uploading, or couldn't
+  start because another was running. It now says which. Checks also have time limits: before, one stalled connection
+  could block every later check until the app restarted.
 - (1.24.1) With *Device photos*, photos added, removed or changed while the app was running only showed after a restart; they
   now join (or leave) the slideshow within a few seconds, without disturbing the photo on screen.
 - Opening Settings while Device Admin was missing switched *native screen off* off for good; it's now kept, and the

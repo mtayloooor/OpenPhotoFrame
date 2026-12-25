@@ -836,6 +836,36 @@ abstract class AppLocalizations {
   /// **'You\'re up to date.'**
   String get autoUpdateUpToDate;
 
+  /// No description provided for @autoUpdateChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking for updates…'**
+  String get autoUpdateChecking;
+
+  /// No description provided for @autoUpdateCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check for updates. Check the internet connection, or try again later.'**
+  String get autoUpdateCheckFailed;
+
+  /// No description provided for @autoUpdateNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'The newest version isn\'t ready to download yet. Try again in a few minutes.'**
+  String get autoUpdateNotReady;
+
+  /// No description provided for @autoUpdateInstallFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Found a new version, but couldn\'t download or install it. Try again later.'**
+  String get autoUpdateInstallFailed;
+
+  /// No description provided for @autoUpdateBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Already checking for or installing an update.'**
+  String get autoUpdateBusy;
+
   /// No description provided for @updateAvailableTitle.
   ///
   /// In en, this message translates to:
@@ -1268,246 +1298,6 @@ abstract class AppLocalizations {
   /// **'Top to bottom. Use the arrows to move a line.'**
   String get lineOrderHint;
 
-  /// No description provided for @brightness.
-  ///
-  /// In en, this message translates to:
-  /// **'Brightness'**
-  String get brightness;
-
-  /// No description provided for @brightnessAuto.
-  ///
-  /// In en, this message translates to:
-  /// **'Auto'**
-  String get brightnessAuto;
-
-  /// No description provided for @brightnessHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Brightness while the photos show. Auto follows the frame's own brightness setting.'**
-  String get brightnessHint;
-
-  /// No description provided for @photoOrder.
-  ///
-  /// In en, this message translates to:
-  /// **'Photo order'**
-  String get photoOrder;
-
-  /// No description provided for @photoOrderSmartShuffle.
-  ///
-  /// In en, this message translates to:
-  /// **'Smart shuffle'**
-  String get photoOrderSmartShuffle;
-
-  /// No description provided for @photoOrderShuffle.
-  ///
-  /// In en, this message translates to:
-  /// **'Shuffle'**
-  String get photoOrderShuffle;
-
-  /// No description provided for @photoOrderDate.
-  ///
-  /// In en, this message translates to:
-  /// **'Date taken'**
-  String get photoOrderDate;
-
-  /// No description provided for @photoOrderName.
-  ///
-  /// In en, this message translates to:
-  /// **'File name'**
-  String get photoOrderName;
-
-  /// No description provided for @photoOrderAdded.
-  ///
-  /// In en, this message translates to:
-  /// **'Date added'**
-  String get photoOrderAdded;
-
-  /// No description provided for @photoOrderLocation.
-  ///
-  /// In en, this message translates to:
-  /// **'Place'**
-  String get photoOrderLocation;
-
-  /// No description provided for @photoOrderSmartShuffleHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Random. Newer photos come up more often.'**
-  String get photoOrderSmartShuffleHint;
-
-  /// No description provided for @photoOrderShuffleHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Random, and every photo is shown once before any repeats.'**
-  String get photoOrderShuffleHint;
-
-  /// No description provided for @photoOrderDateHint.
-  ///
-  /// In en, this message translates to:
-  /// **'By the date each photo was taken (the file's date if the photo has none).'**
-  String get photoOrderDateHint;
-
-  /// No description provided for @photoOrderNameHint.
-  ///
-  /// In en, this message translates to:
-  /// **'By file name, with numbers in order (IMG_2 before IMG_10).'**
-  String get photoOrderNameHint;
-
-  /// No description provided for @photoOrderAddedHint.
-  ///
-  /// In en, this message translates to:
-  /// **'By when each photo arrived in the folder.'**
-  String get photoOrderAddedHint;
-
-  /// No description provided for @photoOrderLocationHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Photos from the same place together, by the place's distance from the frame. Photos without a location come last.'**
-  String get photoOrderLocationHint;
-
-  /// No description provided for @orderOldestFirst.
-  ///
-  /// In en, this message translates to:
-  /// **'Oldest first'**
-  String get orderOldestFirst;
-
-  /// No description provided for @orderNewestFirst.
-  ///
-  /// In en, this message translates to:
-  /// **'Newest first'**
-  String get orderNewestFirst;
-
-  /// No description provided for @orderAToZ.
-  ///
-  /// In en, this message translates to:
-  /// **'A → Z'**
-  String get orderAToZ;
-
-  /// No description provided for @orderZToA.
-  ///
-  /// In en, this message translates to:
-  /// **'Z → A'**
-  String get orderZToA;
-
-  /// No description provided for @orderNearestFirst.
-  ///
-  /// In en, this message translates to:
-  /// **'Nearest first'**
-  String get orderNearestFirst;
-
-  /// No description provided for @orderFurthestFirst.
-  ///
-  /// In en, this message translates to:
-  /// **'Furthest first'**
-  String get orderFurthestFirst;
-
-  /// No description provided for @frameLocation.
-  ///
-  /// In en, this message translates to:
-  /// **'Frame location (from its internet connection)'**
-  String get frameLocation;
-
-  /// No description provided for @frameLocationFinding.
-  ///
-  /// In en, this message translates to:
-  /// **'Looking it up…'**
-  String get frameLocationFinding;
-
-  /// No description provided for @frameLocationUnknown.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn't be found, so places are grouped but in no particular order.'**
-  String get frameLocationUnknown;
-
-  /// No description provided for @frameLocationRetry.
-  ///
-  /// In en, this message translates to:
-  /// **'Look up again'**
-  String get frameLocationRetry;
-
-  /// No description provided for @startOnBootBySystem.
-  ///
-  /// In en, this message translates to:
-  /// **'On: this app is the frame's Home app, so Android opens it at start-up. This switch isn't needed.'**
-  String get startOnBootBySystem;
-
-  /// No description provided for @keepAppRunningBySystem.
-  ///
-  /// In en, this message translates to:
-  /// **'On: Android reopens the Home app straight away if it closes. This switch isn't needed.'**
-  String get keepAppRunningBySystem;
-
-  /// No description provided for @setByAndroid.
-  ///
-  /// In en, this message translates to:
-  /// **'Set by Android'**
-  String get setByAndroid;
-
-  /// No description provided for @sectionDevice.
-  ///
-  /// In en, this message translates to:
-  /// **'Device'**
-  String get sectionDevice;
-
-  /// No description provided for @restartApp.
-  ///
-  /// In en, this message translates to:
-  /// **'Restart the app'**
-  String get restartApp;
-
-  /// No description provided for @restartAppSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Closes the photo frame app and opens it again.'**
-  String get restartAppSubtitle;
-
-  /// No description provided for @restartAppConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Restart the photo frame app now?'**
-  String get restartAppConfirm;
-
-  /// No description provided for @restartAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Restart'**
-  String get restartAction;
-
-  /// No description provided for @rebootDevice.
-  ///
-  /// In en, this message translates to:
-  /// **'Reboot the frame'**
-  String get rebootDevice;
-
-  /// No description provided for @rebootDeviceSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Restarts the whole device. The photos are back in a minute or two.'**
-  String get rebootDeviceSubtitle;
-
-  /// No description provided for @rebootDeviceConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Reboot the frame now? The screen goes dark for a minute or two.'**
-  String get rebootDeviceConfirm;
-
-  /// No description provided for @rebootAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Reboot'**
-  String get rebootAction;
-
-  /// No description provided for @rebootDeviceUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Android doesn't let this app reboot the device (it needs to be the device owner, or root).'**
-  String get rebootDeviceUnavailable;
-
-  /// No description provided for @rebootFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'The frame couldn't be rebooted.'**
-  String get rebootFailed;
-
   /// No description provided for @lineDate.
   ///
   /// In en, this message translates to:
@@ -1619,7 +1409,7 @@ abstract class AppLocalizations {
   /// No description provided for @wifiNameHidden.
   ///
   /// In en, this message translates to:
-  /// **'Android doesn't tell this app the network's name.'**
+  /// **'Android doesn\'t tell this app the network\'s name.'**
   String get wifiNameHidden;
 
   /// No description provided for @wifiChecking.
@@ -1631,7 +1421,7 @@ abstract class AppLocalizations {
   /// No description provided for @wifiUnknown.
   ///
   /// In en, this message translates to:
-  /// **'The Wi-Fi status couldn't be read.'**
+  /// **'The Wi-Fi status couldn\'t be read.'**
   String get wifiUnknown;
 
   /// No description provided for @openWifiSettings.
@@ -1729,6 +1519,246 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Underline'**
   String get textUnderline;
+
+  /// No description provided for @brightness.
+  ///
+  /// In en, this message translates to:
+  /// **'Brightness'**
+  String get brightness;
+
+  /// No description provided for @brightnessAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get brightnessAuto;
+
+  /// No description provided for @brightnessHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Brightness while the photos show. Auto follows the frame\'s own brightness setting.'**
+  String get brightnessHint;
+
+  /// No description provided for @photoOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo order'**
+  String get photoOrder;
+
+  /// No description provided for @photoOrderSmartShuffle.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart shuffle'**
+  String get photoOrderSmartShuffle;
+
+  /// No description provided for @photoOrderShuffle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle'**
+  String get photoOrderShuffle;
+
+  /// No description provided for @photoOrderDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date taken'**
+  String get photoOrderDate;
+
+  /// No description provided for @photoOrderName.
+  ///
+  /// In en, this message translates to:
+  /// **'File name'**
+  String get photoOrderName;
+
+  /// No description provided for @photoOrderAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Date added'**
+  String get photoOrderAdded;
+
+  /// No description provided for @photoOrderLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Place'**
+  String get photoOrderLocation;
+
+  /// No description provided for @photoOrderSmartShuffleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Random. Newer photos come up more often.'**
+  String get photoOrderSmartShuffleHint;
+
+  /// No description provided for @photoOrderShuffleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Random, and every photo is shown once before any repeats.'**
+  String get photoOrderShuffleHint;
+
+  /// No description provided for @photoOrderDateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'By the date each photo was taken (the file\'s date if the photo has none).'**
+  String get photoOrderDateHint;
+
+  /// No description provided for @photoOrderNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'By file name, with numbers in order (IMG_2 before IMG_10).'**
+  String get photoOrderNameHint;
+
+  /// No description provided for @photoOrderAddedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'By when each photo arrived in the folder.'**
+  String get photoOrderAddedHint;
+
+  /// No description provided for @photoOrderLocationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos from the same place together, by the place\'s distance from the frame. Photos without a location come last.'**
+  String get photoOrderLocationHint;
+
+  /// No description provided for @orderOldestFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest first'**
+  String get orderOldestFirst;
+
+  /// No description provided for @orderNewestFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest first'**
+  String get orderNewestFirst;
+
+  /// No description provided for @orderAToZ.
+  ///
+  /// In en, this message translates to:
+  /// **'A → Z'**
+  String get orderAToZ;
+
+  /// No description provided for @orderZToA.
+  ///
+  /// In en, this message translates to:
+  /// **'Z → A'**
+  String get orderZToA;
+
+  /// No description provided for @orderNearestFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearest first'**
+  String get orderNearestFirst;
+
+  /// No description provided for @orderFurthestFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Furthest first'**
+  String get orderFurthestFirst;
+
+  /// No description provided for @frameLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame location (from its internet connection)'**
+  String get frameLocation;
+
+  /// No description provided for @frameLocationFinding.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking it up…'**
+  String get frameLocationFinding;
+
+  /// No description provided for @frameLocationUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t be found, so places are grouped but in no particular order.'**
+  String get frameLocationUnknown;
+
+  /// No description provided for @frameLocationRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Look up again'**
+  String get frameLocationRetry;
+
+  /// No description provided for @startOnBootBySystem.
+  ///
+  /// In en, this message translates to:
+  /// **'On: this app is the frame\'s Home app, so Android opens it at start-up. This switch isn\'t needed.'**
+  String get startOnBootBySystem;
+
+  /// No description provided for @keepAppRunningBySystem.
+  ///
+  /// In en, this message translates to:
+  /// **'On: Android reopens the Home app straight away if it closes. This switch isn\'t needed.'**
+  String get keepAppRunningBySystem;
+
+  /// No description provided for @setByAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Set by Android'**
+  String get setByAndroid;
+
+  /// No description provided for @sectionDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Device'**
+  String get sectionDevice;
+
+  /// No description provided for @restartApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart the app'**
+  String get restartApp;
+
+  /// No description provided for @restartAppSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Closes the photo frame app and opens it again.'**
+  String get restartAppSubtitle;
+
+  /// No description provided for @restartAppConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart the photo frame app now?'**
+  String get restartAppConfirm;
+
+  /// No description provided for @restartAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart'**
+  String get restartAction;
+
+  /// No description provided for @rebootDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Reboot the frame'**
+  String get rebootDevice;
+
+  /// No description provided for @rebootDeviceSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restarts the whole device. The photos are back in a minute or two.'**
+  String get rebootDeviceSubtitle;
+
+  /// No description provided for @rebootDeviceConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Reboot the frame now? The screen goes dark for a minute or two.'**
+  String get rebootDeviceConfirm;
+
+  /// No description provided for @rebootAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Reboot'**
+  String get rebootAction;
+
+  /// No description provided for @rebootDeviceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Android doesn\'t let this app reboot the device (it needs to be the device owner, or root).'**
+  String get rebootDeviceUnavailable;
+
+  /// No description provided for @rebootFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The frame couldn\'t be rebooted.'**
+  String get rebootFailed;
 }
 
 class _AppLocalizationsDelegate

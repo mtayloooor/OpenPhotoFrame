@@ -28,6 +28,30 @@ class UpdateInfo {
   final String? releaseNotes;
 }
 
+/// How a check for updates ended.
+enum UpdateCheckStatus {
+  /// GitHub answered, and its latest release isn't newer than this one.
+  upToDate,
+
+  /// A newer release was found: offered to the user, or being installed.
+  available,
+
+  /// The newest release has no APK to install (it may still be uploading).
+  notReady,
+
+  /// GitHub couldn't be reached, or gave no usable answer.
+  failed,
+
+  /// A newer release was found, but downloading or installing it failed.
+  installFailed,
+
+  /// Another check or install was already under way.
+  busy,
+
+  /// Nothing was checked, or the newer release was skipped by the user.
+  skipped,
+}
+
 typedef UpdatePromptCallback = void Function(UpdateInfo info);
 
 /// Opt-in self-update against GitHub releases.
@@ -39,8 +63,21 @@ class UpdateService extends ChangeNotifier with WidgetsBindingObserver {
   UpdateService({
     required ConfigProvider configProvider,
     Dio? dio,
+    bool? supported,
+    Future<bool> Function()? isDeviceOwner,
   })  : _config = configProvider,
-        _dio = dio ?? Dio();
+        _supported = supported ?? Platform.isAndroid,
+        _isDeviceOwner = isDeviceOwner ?? NativeUpdaterService.isDeviceOwner,
+        _dio = dio ?? Dio(networkOptions);
+
+  /// Without time limits, a connection that dies mid-answer (weak Wi-Fi) never
+  /// ends, and no other check can run until the app restarts. The receive limit
+  /// is on silence, not on the whole download.
+  @visibleForTesting
+  static final networkOptions = BaseOptions(
+    connectTimeout: const Duration(seconds: 20),
+    receiveTimeout: const Duration(seconds: 60),
+  );
 
   // Fork: updates come from mtayloooor/OpenPhotoFrame's releases (signed with the fork's key).
   static const _owner = 'mtayloooor';
@@ -55,6 +92,8 @@ class UpdateService extends ChangeNotifier with WidgetsBindingObserver {
 
   final ConfigProvider _config;
   final Dio _dio;
+  final bool _supported;
+  final Future<bool> Function() _isDeviceOwner;
   final _log = Logger('UpdateService');
 
   Timer? _timer;
@@ -70,7 +109,7 @@ class UpdateService extends ChangeNotifier with WidgetsBindingObserver {
   bool get isInstalling => _installing;
 
   void start() {
-    if (!Platform.isAndroid) return;
+    if (!_supported) return;
     _timer?.cancel();
     // 8h periodic fallback while the app stays alive.
     _timer = Timer.periodic(_checkInterval, (_) => checkForUpdate());
@@ -105,42 +144,42 @@ class UpdateService extends ChangeNotifier with WidgetsBindingObserver {
     await checkForUpdate();
   }
 
-  /// Checks GitHub for a newer release. Returns the update if a newer one is
-  /// available (and not skipped), else null. Triggers the silent install or the
-  /// prompt callback as configured.
-  Future<UpdateInfo?> checkForUpdate({bool manual = false}) async {
-    if (!Platform.isAndroid) return null;
-    if (!manual && !_config.autoUpdateEnabled) return null;
-    if (_busy) return null;
+  /// Checks GitHub for a newer release, and says how that went. Triggers the
+  /// silent install or the prompt callback as configured.
+  Future<UpdateCheckStatus> checkForUpdate({bool manual = false}) async {
+    if (!_supported) return UpdateCheckStatus.skipped;
+    if (!manual && !_config.autoUpdateEnabled) return UpdateCheckStatus.skipped;
+    if (_busy || _installing) return UpdateCheckStatus.busy;
     _busy = true;
     try {
       final info = await _fetchLatest();
+      // Not counted as a check, so the next start or wake tries again.
+      if (info == null) return UpdateCheckStatus.notReady;
       _config.autoUpdateLastCheck = DateTime.now();
       await _config.save();
-      if (info == null) return null;
 
       final pkg = await PackageInfo.fromPlatform();
       if (_compareVersions(info.version, pkg.version) <= 0) {
         _log.info(
           'No newer release (current ${pkg.version}, latest ${info.version})',
         );
-        return null;
+        return UpdateCheckStatus.upToDate;
       }
       if (!manual && _config.autoUpdateSkippedVersion == info.version) {
         _log.info('Update ${info.version} was skipped by user');
-        return null;
+        return UpdateCheckStatus.skipped;
       }
 
-      if (_config.autoUpdateSilent && await NativeUpdaterService.isDeviceOwner()) {
+      if (_config.autoUpdateSilent && await _isDeviceOwner()) {
         _log.info('Silently updating to ${info.version}');
-        await downloadAndInstall(info);
+        if (!await downloadAndInstall(info)) return UpdateCheckStatus.installFailed;
       } else {
         onUpdateAvailable?.call(info);
       }
-      return info;
+      return UpdateCheckStatus.available;
     } catch (e, st) {
       _log.warning('Update check failed', e, st);
-      return null;
+      return UpdateCheckStatus.failed;
     } finally {
       _busy = false;
     }
@@ -157,7 +196,7 @@ class UpdateService extends ChangeNotifier with WidgetsBindingObserver {
 
     final data = res.data as Map<String, dynamic>;
     final tag = '${data['tag_name'] ?? ''}';
-    if (tag.isEmpty) return null;
+    if (tag.isEmpty) throw const FormatException('Release without a tag');
     final version = tag.startsWith('v') ? tag.substring(1) : tag;
 
     final assets = (data['assets'] as List<dynamic>? ?? const [])
